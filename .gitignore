@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+data/
+*.avi
+*.jpg
+*.png
+!docs/**/*.png
