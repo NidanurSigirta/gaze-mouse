@@ -38,6 +38,24 @@ class SessionCorrection:
         return self.A @ p + self.b
 
     @staticmethod
+    def robust_keep(P, T, lam=0.02, ratio=2.5, min_err=0.06, max_drop=2):
+        """Bozuk olculen noktalari (kirpma, baska yere bakma) ayikla.
+        Disarida birakilinca hatasi digerlerinin medyaninin `ratio` katini ve ekranin
+        `min_err` kadarini asan en kotu nokta atilir; en fazla `max_drop` nokta."""
+        keep = np.ones(len(P), bool)
+        for _ in range(max_drop):
+            idx = np.where(keep)[0]
+            if len(idx) <= 6:
+                break
+            e = np.linalg.norm(SessionCorrection.loo_errors(P[idx], T[idx], lam), axis=1)
+            worst = int(np.argmax(e))
+            if e[worst] > ratio * np.median(e) and e[worst] > min_err:
+                keep[idx[worst]] = False
+            else:
+                break
+        return keep
+
+    @staticmethod
     def loo_errors(P, T, lam=0.02):
         """Her noktayi disarida birakip kalanlarla egitip o noktadaki hata (normalize)."""
         errs = []
