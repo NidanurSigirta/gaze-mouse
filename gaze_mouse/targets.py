@@ -36,6 +36,7 @@ _PID_ControlType = 30003
 _PID_BoundingRectangle = 30001
 _PID_IsOffscreen = 30022
 _PID_IsEnabled = 30010
+_PID_Name = 30005
 
 
 @dataclass
@@ -45,6 +46,7 @@ class Target:
     right: int
     bottom: int
     kind: str
+    name: str = ""   # ogenin erisilebilirlik adi (sadece ekranda gosterilir, kaydedilmez)
 
     @property
     def cx(self):
@@ -81,6 +83,7 @@ def _cache_request():
     req = _ua.CreateCacheRequest()
     req.AddProperty(_PID_ControlType)
     req.AddProperty(_PID_BoundingRectangle)
+    req.AddProperty(_PID_Name)
     return req
 
 
@@ -99,12 +102,63 @@ def find_targets(hwnd, screen_w=None, screen_h=None, min_size=4):
             continue
         if screen_w is not None and (r.right <= 0 or r.bottom <= 0 or r.left >= screen_w or r.top >= screen_h):
             continue
-        out.append(Target(r.left, r.top, r.right, r.bottom, CLICKABLE_TYPES.get(el.CachedControlType, "?")))
+        try:
+            name = el.CachedName or ""
+        except Exception:
+            name = ""
+        out.append(Target(r.left, r.top, r.right, r.bottom, CLICKABLE_TYPES.get(el.CachedControlType, "?"), name))
+    return out
+
+
+def nearest(targets_, x, y, k=6, max_dist=None):
+    """(x, y) noktasina en yakin k hedef (dikdortgen mesafesi; icindeyse 0).
+    Neredeyse ayni kutuya sahip tekrarlar (orn. link ve icindeki dugme) elenir."""
+    scored = []
+    for t in targets_:
+        dx = max(t.left - x, 0, x - t.right)
+        dy = max(t.top - y, 0, y - t.bottom)
+        d = (dx * dx + dy * dy) ** 0.5
+        if max_dist is None or d <= max_dist:
+            scored.append((d, t.w * t.h, t))
+    scored.sort(key=lambda s: (s[0], s[1]))
+    out = []
+    for _, _, t in scored:
+        dup = any(abs(t.left - o.left) < 6 and abs(t.top - o.top) < 6 and
+                  abs(t.right - o.right) < 6 and abs(t.bottom - o.bottom) < 6 for o in out)
+        if not dup:
+            out.append(t)
+        if len(out) == k:
+            break
     return out
 
 
 def foreground_window():
     return ctypes.windll.user32.GetForegroundWindow()
+
+
+_user32_wfp = ctypes.WinDLL("user32")
+_user32_wfp.WindowFromPoint.argtypes = [wintypes.POINT]
+_user32_wfp.WindowFromPoint.restype = wintypes.HWND
+_user32_wfp.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+_user32_wfp.GetAncestor.restype = wintypes.HWND
+
+
+SYSTEM_CLASSES = {"Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Progman", "WorkerW",
+                  "Windows.UI.Core.CoreWindow", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland",
+                  "Main HighGUI class"}  # sonuncusu: Gaze Mouse'un kendi OpenCV pencereleri
+
+
+def is_system_window(hwnd):
+    """Gorev cubugu, masaustu, bildirim / hizli ayarlar panelleri gibi sistem pencereleri."""
+    buf = ctypes.create_unicode_buffer(256)
+    ctypes.windll.user32.GetClassNameW(wintypes.HWND(hwnd), buf, 256)
+    return buf.value in SYSTEM_CLASSES
+
+
+def window_at(x, y):
+    """(x, y) ekran noktasindaki ust duzey pencere."""
+    h = _user32_wfp.WindowFromPoint(wintypes.POINT(int(x), int(y)))
+    return _user32_wfp.GetAncestor(h, 2) if h else None  # GA_ROOT
 
 
 # ---- Chrome / Edge: sayfa iceriginin erisilebilirlik agacini acma ----
