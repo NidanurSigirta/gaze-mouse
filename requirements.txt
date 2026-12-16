@@ -5,3 +5,5 @@ pynput
 scikit-learn
 joblib
 uiautomation
+mss
+pillow
