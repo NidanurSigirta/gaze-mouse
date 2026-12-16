@@ -11,6 +11,8 @@ import ctypes
 from ctypes import wintypes
 from dataclasses import dataclass
 
+import numpy as np
+
 import uiautomation as auto
 from uiautomation.uiautomation import _AutomationClient
 
@@ -47,6 +49,7 @@ class Target:
     bottom: int
     kind: str
     name: str = ""   # ogenin erisilebilirlik adi (sadece ekranda gosterilir, kaydedilmez)
+    click: tuple = None  # tiklanacak nokta; None ise kutunun ortasi (kartlarda: baslik linki)
 
     @property
     def cx(self):
@@ -132,6 +135,127 @@ def nearest(targets_, x, y, k=6, max_dist=None):
     return out
 
 
+def _is_more_button(t, title):
+    """Basligin sagindaki kucuk kare "⋮" (diger islemler) dugmesi. Kartin sag kenarinda durur;
+    baslik kisaysa (canli test 8: "Tuzlu Kahve | 15.Bolum") basligin ucundan uzakta kalir."""
+    return (t.kind == "dugme" and 30 <= t.w <= 60 and 30 <= t.h <= 60
+            and title.right - 80 <= t.left <= title.right + 220
+            and t.top < title.bottom + 10 and t.bottom > title.top - 10)
+
+
+def _busy(pixels, bg, thr=10, frac=0.03):
+    """Bu satir/sutun resim mi? Sayfa zemini tek renktir; piksellerin en az %3'u zemin
+    renginden belirgin farkliysa resimdir. (Sadece sapmaya bakmak koyu resimlerde
+    yaniliyordu: koyu bir kucuk resim siyah zeminden ayirt edilemiyordu.)"""
+    diff = np.abs(pixels.astype(np.int16) - bg).max(axis=-1)
+    return np.mean(diff > thr) > frac
+
+
+def _image_extent(shot, x0, x1, y_from, step, limit, bg_rows=10):
+    """Ekran goruntusunde (y_from'dan step yonunde) baslayan resmin diger ucunu bul.
+    Doner: resmin uzak ucunun y'si, resim yoksa None."""
+    h = shot.shape[0]
+    bg = np.median(shot[min(max(y_from, 0), h - 1), x0:x1].astype(np.int16), axis=0)
+    y, seen_img, end, quiet = y_from, False, None, 0
+    for _ in range(limit):
+        if not 0 <= y < h:
+            break
+        busy = _busy(shot[y, x0:x1], bg)
+        if busy:
+            seen_img, end, quiet = True, y, 0
+        elif seen_img:
+            quiet += 1
+            if quiet >= bg_rows:
+                break
+        elif abs(y - y_from) > 40:  # basligin hemen yaninda resim yok
+            break
+        y += step
+    return end
+
+
+def _image_extent_x(shot, y0, y1, x_from, step, limit, bg_cols=10, bg=None):
+    """Ayni arama, yatay yonde (basligin solundaki kucuk resim icin).
+    bg verilmezse zemin rengi baslangic sutunundan alinir."""
+    w = shot.shape[1]
+    if bg is None:
+        bg = np.median(shot[y0:y1, min(max(x_from, 0), w - 1)].astype(np.int16), axis=0)
+    x, seen_img, end, quiet = x_from, False, None, 0
+    for _ in range(limit):
+        if not 0 <= x < w:
+            break
+        busy = _busy(shot[y0:y1, x], bg)
+        if busy:
+            seen_img, end, quiet = True, x, 0
+        elif seen_img:
+            quiet += 1
+            if quiet >= bg_cols:
+                break
+        elif abs(x - x_from) > 40:
+            break
+        x += step
+    return end
+
+
+def group_cards(targets_, shot):
+    """Video kartlarini birlestir (kullanici: "her video menude tek tek gorunsun").
+
+    YouTube gibi sitelerde bir video; baslik linki, kanal resmi, kanal adi ve "⋮" dugmesi
+    olarak AYRI ogeler halinde gelir, kucuk resim (thumbnail) ise erisilebilirlik agacinda
+    hic yoktur. Kural: sag ucunda "⋮" dugmesi olan genis bir link = kart basligi.
+    Kartin uyeleri (avatar, kanal adi, ⋮) baslikla ayni sutunda/satirda olan ogelerdir.
+    Kucuk resim ekran goruntusunden bulunur: basligin ustunde (izgara) ya da solunda (liste).
+    Doner: kartlar + karta girmeyen diger ogeler.
+    """
+    def avatar_left(a, title):  # basligin hemen solundaki kucuk kare kanal resmi
+        return (a is not title and 28 <= a.w <= 60 and 28 <= a.h <= 60
+                and 0 <= title.left - a.right <= 25 and abs(a.top - title.top) < 20)
+
+    # "⋮" bazen sadece fare ustundeyken gorunur: kanal resmi de kart isareti sayilir
+    titles = [t for t in targets_ if t.kind == "link" and t.w >= 150 and 18 <= t.h <= 70
+              and any(_is_more_button(b, t) or avatar_left(b, t) for b in targets_)]
+    # Ayni baslik iki kez gelebilir (link + ic link): tekrarlari at
+    uniq = []
+    for t in sorted(titles, key=lambda t: -len(t.name)):
+        if not any(abs(t.left - u.left) < 10 and abs(t.top - u.top) < 10 for u in uniq):
+            uniq.append(t)
+    cards, used = [], set()
+    for title in uniq:
+        if id(title) in used:
+            continue
+        # Birden fazla aday varsa basliga en yakin "⋮" (komsu kartinki degil)
+        more = sorted([b for b in targets_ if _is_more_button(b, title)], key=lambda b: b.left)[:1]
+        # Uyeler: basligin solundaki avatar, altindaki kanal/izlenme satirlari, ⋮ dugmesi
+        col_right = more[0].right + 5 if more else title.right + 5
+        members = [o for o in targets_ if o is title or o in more or (
+            o.cx >= title.left - 60 and o.cx <= col_right and
+            title.top - 8 <= o.cy <= title.bottom + 55 and o.h <= 60)]
+        left = min(m.left for m in members)
+        right = max(m.right for m in members)
+        top, bottom = min(m.top for m in members), max(m.bottom for m in members) + 6
+        # Kucuk resim: once basligin ustunde ara (izgara), yoksa solunda (yan liste)
+        img_top = _image_extent(shot, left + 12, right - 12, title.top - 6, -1, 700)
+        if img_top is not None and title.top - img_top > 40:
+            top = img_top
+            if not more:  # sag kenar bilinmiyor: kucuk resmin sag ucunu goruntuden bul
+                ym = (img_top + title.top) // 2
+                page_bg = np.median(shot[max(title.top - 4, 0), title.left:title.right].astype(np.int16), axis=0)
+                img_right = _image_extent_x(shot, ym - 4, ym + 4, title.left, 1, 900, bg=page_bg)
+                if img_right is not None:
+                    right = max(right, img_right)
+        else:
+            img_left = _image_extent_x(shot, title.top, min(title.top + 90, shot.shape[0]),
+                                       title.left - 8, -1, 500)
+            if img_left is not None and title.left - img_left > 60:
+                left = img_left
+                bottom = max(bottom, title.top + int((title.left - img_left) * 9 / 16))
+        cards.append(Target(int(left), int(top), int(right), int(bottom), "kart", title.name,
+                            click=(title.cx, title.cy)))
+        used.update(id(m) for m in members)
+    rest = [t for t in targets_ if id(t) not in used and
+            not any(c.left <= t.cx <= c.right and c.top <= t.cy <= c.bottom for c in cards)]
+    return cards + rest
+
+
 def foreground_window():
     return ctypes.windll.user32.GetForegroundWindow()
 
@@ -153,6 +277,22 @@ def is_system_window(hwnd):
     buf = ctypes.create_unicode_buffer(256)
     ctypes.windll.user32.GetClassNameW(wintypes.HWND(hwnd), buf, 256)
     return buf.value in SYSTEM_CLASSES
+
+
+def taskbar_window():
+    """Ana gorev cubugu penceresi."""
+    return ctypes.windll.user32.FindWindowW("Shell_TrayWnd", None) or None
+
+
+def activate_window(hwnd):
+    """Pencereyi one getir (klavye odagi). Windows, arka plandaki bir programin pencere
+    one getirmesini engeller; kisa bir Alt basimi bu engeli kaldirir."""
+    if not hwnd:
+        return False
+    u = ctypes.windll.user32
+    u.keybd_event(0x12, 0, 0, 0)        # VK_MENU (Alt) bas
+    u.keybd_event(0x12, 0, 0x0002, 0)   # birak
+    return bool(u.SetForegroundWindow(wintypes.HWND(hwnd)))
 
 
 def window_at(x, y):
