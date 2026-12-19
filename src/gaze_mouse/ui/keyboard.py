@@ -6,7 +6,11 @@ stays open.
 
 * Q layout, 5 rows, keys ~2.6 x 3.1 cm on a 15.6" screen (larger than the gaze error);
 * the typed text is previewed at the top (on screen only, never written to disk);
-* bottom row: delete, space, search (Enter), close.
+* bottom row: delete, space, search (Enter), close;
+* while a word is being typed, the number row shows up to 3 **word suggestions** instead
+  (selecting one types the rest of the word and a space). The keyboard always has the same
+  items in the same order - hidden ones are moved off the screen - so the dwell logic, which
+  works with item indices, is not disturbed when the row changes.
 
 It has the same interface as :class:`~gaze_mouse.ui.menu.BlockMenu`
 (``items``, ``hit``, ``render``), so the dwell logic is shared.
@@ -19,7 +23,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .. import i18n
-from . import theme
+from . import theme, words
 from .menu import MenuItem, hit_test
 
 LAYOUTS = {
@@ -27,7 +31,9 @@ LAYOUTS = {
     "en": ["1234567890", "qwertyuiop", "asdfghjkl'", "zxcvbnm.,-"],
 }
 BOTTOM_ROW = (("backspace", 2), ("space", 5), ("enter", 2), ("close", 2))  # (kind, width units)
-TYPING_KINDS = frozenset({"char", "space", "backspace"})
+TYPING_KINDS = frozenset({"char", "space", "backspace", "word"})
+N_SUGGESTIONS = 3
+HIDDEN = (-10000, -10000, -9999, -9999)  # a hidden item: never under the gaze
 
 
 def key_label(ch: str, lang: str) -> str:
@@ -40,7 +46,16 @@ def key_label(ch: str, lang: str) -> str:
 
 
 class GazeKeyboard:
-    def __init__(self, sw: int, sh: int, text: str = "", lang: str = "tr", hit_tolerance: float = 40.0):
+    def __init__(
+        self,
+        sw: int,
+        sh: int,
+        text: str = "",
+        lang: str = "tr",
+        hit_tolerance: float = 40.0,
+        enter_label: str | None = None,
+    ):
+        """``enter_label`` renames the Enter key ("Speak" when the text is said out loud)."""
         self.sw, self.sh = sw, sh
         self.lang = lang if lang in LAYOUTS else "en"
         self.gaze_xy = (sw / 2, sh / 2)
@@ -70,13 +85,35 @@ class GazeKeyboard:
         x, y = m, top + len(rows) * (rh + gap)
         for kind, u in BOTTOM_ROW:
             w = int(uw * u + gap * (u - 1))
-            self.items.append(MenuItem((x, y, x + w, y + rh), kind, None, i18n.text(kind, self.lang)))
+            label = enter_label if kind == "enter" and enter_label else i18n.text(kind, self.lang)
+            self.items.append(MenuItem((x, y, x + w, y + rh), kind, None, label))
             x += w + gap
-        self._draw_base()
+        # Suggestion slots share the first (number) row: 3 wide keys across it
+        n_num = len(rows[0])
+        self._num_rects = [it.rect for it in self.items[:n_num]]
+        row_x0, row_x1 = self._num_rects[0][0], self._num_rects[-1][2]
+        sw_ = (row_x1 - row_x0 - gap * (N_SUGGESTIONS - 1)) // N_SUGGESTIONS
+        self._word_rects = [
+            (row_x0 + i * (sw_ + gap), top, row_x0 + i * (sw_ + gap) + sw_, top + rh)
+            for i in range(N_SUGGESTIONS)
+        ]
+        self._word_items = [MenuItem(HIDDEN, "word", None, "") for _ in range(N_SUGGESTIONS)]
+        self.items += self._word_items
+        self._n_num = n_num
+        self.set_text(text)
 
     def set_text(self, text: str) -> None:
         self.text = text
+        found = words.suggest(text, self.lang, N_SUGGESTIONS)
+        for i, it in enumerate(self.items[: self._n_num]):
+            it.rect = HIDDEN if found else self._num_rects[i]
+        for i, it in enumerate(self._word_items):
+            it.rect, it.label = (self._word_rects[i], found[i]) if i < len(found) else (HIDDEN, "")
         self._draw_base()
+
+    def completion(self, idx: int) -> str:
+        """What selecting suggestion ``idx`` types: the rest of the word and a space."""
+        return self.items[idx].label[len(words.current_word(self.text)) :] + " "
 
     def _draw_base(self) -> None:
         img = Image.new("RGB", (self.sw, self.sh), theme.rgb(theme.BACKGROUND))
@@ -90,8 +127,12 @@ class GazeKeyboard:
             (px0 + 24, (py0 + py1) / 2), self.text[-60:] + "|", font=f_text, fill=(20, 20, 20), anchor="lm"
         )
         for it in self.items:
+            if it.rect == HIDDEN:
+                continue
             if it.kind == "char":
                 fill, label, f = theme.KEY, key_label(it.label, self.lang), f_key
+            elif it.kind == "word":
+                fill, label, f = theme.SUGGESTION, it.label, f_special
             else:
                 fill = theme.ACTION_CLOSE if it.kind == "close" else theme.ACTION
                 label, f = it.label, f_special

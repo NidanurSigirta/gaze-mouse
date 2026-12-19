@@ -56,6 +56,12 @@ class FakeDesktop:
     def still_there(self, target):
         return not any(target is g for g in self.gone)
 
+    def speak(self, text):
+        self.log.append(("speak", text))
+
+    def alarm(self, on, phrase=""):
+        self.log.append(("alarm", on))
+
     def sleep(self, seconds):
         pass
 

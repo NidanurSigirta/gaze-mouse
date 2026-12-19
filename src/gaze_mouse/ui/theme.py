@@ -11,6 +11,7 @@ BACKGROUND = (22, 22, 22)
 ACTION = (86, 46, 58)  # purple action buttons
 ACTION_CLOSE = (60, 60, 60)
 KEY = (52, 52, 52)
+SUGGESTION = (92, 96, 28)  # teal word-suggestion keys
 TEXT = (238, 238, 238)
 ACCENT = (246, 130, 59)  # blue highlight and progress
 BLOCK_FRAME = (200, 200, 200)

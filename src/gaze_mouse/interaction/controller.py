@@ -12,7 +12,9 @@ Interaction (each rule comes from a live test, see ``docs/DESIGN.md``):
   eyes closed (not where the gliding cursor happens to be);
 * **menu** - look at a block and wait; scrolling scrolls once and closes the menu;
   the menu never opens by itself;
-* **text field selected** - the eye keyboard opens and stays open while typing.
+* **text field selected** - the eye keyboard opens and stays open while typing;
+* **Talk** - the talk board: phrases spoken out loud, a keyboard whose text is spoken, and
+  a Help alarm that only stops when "Stop" is selected (it never times out).
 
 Privacy: events record kinds, counts and timings only. Element names and typed text are
 never logged.
@@ -33,6 +35,7 @@ from ..tracking.correction import SessionCorrection
 from ..tracking.filters import FixationStabilizer
 from ..ui.keyboard import TYPING_KINDS, GazeKeyboard
 from ..ui.menu import RECALIBRATE, VOLUME_KINDS, BlockMenu, MenuItem, view_aspect
+from ..ui.talk import TalkBoard
 from .desktop import Desktop, Display
 from .dwell import DwellSelector
 
@@ -59,7 +62,7 @@ class Controller:
         self.cursor = FixationStabilizer(c.radius_px, c.window, c.break_frames, c.drift, c.glide)
         self.history: deque[tuple[float, float, float]] = deque(maxlen=60)  # (t, x, y) gaze anchor
         self.mode = "cursor"
-        self.menu: BlockMenu | GazeKeyboard | None = None
+        self.menu: BlockMenu | GazeKeyboard | TalkBoard | None = None
         self.selector = DwellSelector(config.dwell.break_s)
         self.menu_cursor: FixationStabilizer | None = None
         self.highlight: int | None = None
@@ -78,6 +81,8 @@ class Controller:
         self.recalibration_requested = False
         self.learned = np.zeros(2)  # offset learned from selections since the calibration
         self.menu_on_taskbar = False
+        self.phrases = list(i18n.PHRASES.get(config.language, i18n.PHRASES["en"]))
+        self.speak_mode = False  # the keyboard's text is spoken, not typed into a page
 
     # ------------------------------------------------------------ per frame
     def step(
@@ -178,15 +183,36 @@ class Controller:
             f"menu opened ({len(plan.blocks)} blocks / {len(cap.targets)} elements, {ms:.0f} ms)", flush=True
         )
 
-    def open_keyboard(self, now: float) -> None:
+    def open_keyboard(self, now: float, speak: bool = False) -> None:
+        """``speak``: the text is said out loud with the Enter key ("Speak") instead of being
+        typed into the page."""
         self.typed = ""
         self.menu_on_taskbar = False
-        kb = GazeKeyboard(self.screen.width, self.screen.height, lang=self.cfg.language)
+        self.speak_mode = speak
+        lang = self.cfg.language
+        enter = i18n.text("say", lang) if speak else None
+        kb = GazeKeyboard(self.screen.width, self.screen.height, lang=lang, enter_label=enter)
         # The eyes are still where the text field was in the menu: block the key there
         blocked = kb.hit(*self.last_select_xy) if self.last_select_xy else None
         self._show(kb, now, self.cfg.dwell.keyboard_grace_s, blocked)
-        self._log(now, "keyboard_open")
+        self._log(now, "keyboard_open", speak=speak)
         print("keyboard opened", flush=True)
+
+    def open_talk(self, now: float, blocked: int | None = None) -> None:
+        self.menu_on_taskbar = False
+        self.speak_mode = False
+        board = TalkBoard(
+            self.screen.width,
+            self.screen.height,
+            self.phrases,
+            lang=self.cfg.language,
+            hit_tolerance=self.cfg.menu.hit_tolerance_px,
+        )
+        if blocked is None and self.last_select_xy:  # the eyes are still on the button pressed
+            blocked = board.hit(*self.last_select_xy)
+        self._show(board, now, self.cfg.dwell.menu_grace_s, blocked)
+        self._log(now, "talk_open")
+        print("talk board opened", flush=True)
 
     def _show(self, menu, now, grace, blocked=None):
         d = self.cfg.dwell
@@ -232,7 +258,8 @@ class Controller:
             self.selector.pause(dt, now)
             self.display.update_menu(self.menu.render(self.highlight))
             return
-        if now - self.menu_opened > self.cfg.dwell.timeout_s:
+        alarm_on = isinstance(self.menu, TalkBoard) and self.menu.alarm
+        if now - self.menu_opened > self.cfg.dwell.timeout_s and not alarm_on:
             self._log(now, "select", kind="close", how="timeout", wait_s=round(now - self.menu_opened, 2))
             self._close(now)
             print("menu closed (timeout)", flush=True)
@@ -282,8 +309,15 @@ class Controller:
         if isinstance(self.menu, GazeKeyboard):
             self._press_key(idx, now, how)
             return
+        if isinstance(self.menu, TalkBoard):
+            self._talk(idx, now, how)
+            return
         item = self.menu.items[idx]
         self.last_select_xy = item.center
+        if item.kind == "talk":
+            self._log(now, "select", kind="talk", how=how, wait_s=round(now - self.menu_opened, 2))
+            self.open_talk(now)
+            return
         if item.kind in VOLUME_KINDS:
             # The menu stays open: keep looking at "Volume +" to turn it up step by step
             self.desktop.volume(item.kind, self.cfg.menu.volume_steps)
@@ -335,7 +369,38 @@ class Controller:
             self.desktop.sleep(0.2)  # let the click focus the text field
             self.open_keyboard(now)
 
+    def _talk(self, idx: int, now: float, how: str) -> None:
+        """Talk board. Spoken phrases are not logged, only that something was said."""
+        board: TalkBoard = self.menu
+        item = board.items[idx]
+        self.last_select_xy = item.center
+        self._log(now, "talk", kind=item.kind, how=how, wait_s=round(now - self.menu_opened, 2))
+        lang = self.cfg.language
+        if item.kind == "close":
+            self._close(now)
+            print("talk board closed", flush=True)
+            return
+        if item.kind == "write":
+            self.open_keyboard(now, speak=True)
+            return
+        if item.kind == "say":
+            self.desktop.speak(item.label)
+            print("spoken", flush=True)
+        elif item.kind == "help":
+            self.desktop.alarm(True, i18n.text("alarm_title", lang))
+            board.set_alarm(True)
+            print("HELP alarm on", flush=True)
+        elif item.kind == "stop":
+            self.desktop.alarm(False)
+            board.set_alarm(False)
+            print("alarm stopped", flush=True)
+        # The board stays open; the same phrase is only said again after looking away
+        self._show(board, now, self.cfg.dwell.key_pause_s, idx if item.kind == "say" else None)
+
     def _press_key(self, idx: int, now: float, how: str) -> None:
+        if self.speak_mode:
+            self._speak_key(idx, now, how)
+            return
         item = self.menu.items[idx]
         learned = self._learn_offset(item) if how == "dwell" else None
         self._log(
@@ -357,6 +422,10 @@ class Controller:
         elif item.kind == "space":
             self.desktop.type_text(" ")
             self.typed += " "
+        elif item.kind == "word":
+            rest = self.menu.completion(idx)
+            self.desktop.type_text(rest)
+            self.typed += rest
         elif item.kind == "backspace":
             self.desktop.press("backspace")
             self.typed = self.typed[:-1]
@@ -371,6 +440,33 @@ class Controller:
         self.selector.reset(now, self.cfg.dwell.key_pause_s, blocked=idx)
         self.highlight = None
         self.display.show_menu(self.menu.render())  # also puts the keyboard back on top
+
+    def _speak_key(self, idx: int, now: float, how: str) -> None:
+        """The keyboard of the talk board: keys build a sentence on screen; "Speak" says it and
+        goes back to the board. Nothing is sent to the page underneath."""
+        item = self.menu.items[idx]
+        self._log(now, "key", kind=item.kind, how=how, wait_s=round(now - self.menu_opened, 2), speak=True)
+        if item.kind in ("close", "enter"):
+            if item.kind == "enter" and self.typed.strip():
+                self.desktop.speak(self.typed)
+                print("spoken", flush=True)
+            self.typed = ""
+            self.last_select_xy = item.center
+            self.open_talk(now)
+            return
+        if item.kind == "char":
+            self.typed += item.label
+        elif item.kind == "space":
+            self.typed += " "
+        elif item.kind == "word":
+            self.typed += self.menu.completion(idx)
+        elif item.kind == "backspace":
+            self.typed = self.typed[:-1]
+        self.menu.set_text(self.typed)
+        self.menu_opened = now
+        self.selector.reset(now, self.cfg.dwell.key_pause_s, blocked=idx)
+        self.highlight = None
+        self.display.show_menu(self.menu.render())
 
     def _log(self, now: float, event_type: str, **fields) -> None:
         self.events.append({"t": now, "type": event_type, **fields})

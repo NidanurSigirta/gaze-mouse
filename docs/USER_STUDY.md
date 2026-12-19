@@ -19,8 +19,7 @@ It takes about **30 minutes per person** and needs no extra hardware.
 | # | Step | Time | Command |
 |---|---|---|---|
 | 1 | Explain the program and the tasks; answer questions | 3 min | |
-| 2 | Calibration recording, twice (stand up and sit down again in between) | 2 x 2 min | `gaze-mouse calibrate --profile p01` |
-| 3 | Train the personal model | 10 s | `gaze-mouse train --profile p01` |
+| 2-3 | Calibration recording twice (stand up and sit down again in between), then training | 2 x 2 min | `gaze-mouse setup --profile p01` |
 | 4 | Practice: open and close the menu, scroll, select | 3 min | `gaze-mouse run --profile p01` |
 | 5 | Tasks (below), in the same session | ~10 min | (same session) |
 | 6 | Short questionnaire | 3 min | |

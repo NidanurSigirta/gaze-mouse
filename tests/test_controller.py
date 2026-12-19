@@ -13,6 +13,7 @@ from gaze_mouse.interaction.controller import Controller
 from gaze_mouse.targets.target import Target
 from gaze_mouse.tracking.correction import SessionCorrection
 from gaze_mouse.ui.keyboard import GazeKeyboard
+from gaze_mouse.ui.talk import TalkBoard
 from synthetic import blank, youtube_grid
 
 FPS = 30
@@ -142,6 +143,67 @@ def test_gaze_drifting_into_the_next_key_keeps_the_letter(screen):
     user.look(*key.center, 0.5)
     user.look(x1 + 0.3 * (x1 - x0), (y0 + y1) / 2, 1.5)  # a third of a key into "l"
     assert desk.typed == "k"
+
+
+def test_word_suggestion_completes_the_word(screen):
+    """Typing "me" and choosing the suggestion "merhaba" types the rest and a space."""
+    ctl, desk, _, user = setup(screen)
+    user.close_eyes(950, 270)
+    user.look_at_item(kind="target")
+    user.look_at_item(label="m")
+    user.look(960, 540, 0.6)  # a glance away
+    user.look_at_item(label="e")
+    user.look(960, 540, 0.6)
+    user.look_at_item(label="merhaba")
+    assert desk.typed == "merhaba "
+    assert ctl.mode == "menu"  # the keyboard stays open for the next word
+
+
+def open_talk_board(user):
+    user.close_eyes(950, 600)
+    user.look_at_item(kind="talk")
+    assert isinstance(user.ctl.menu, TalkBoard)
+    # The board's button under the eyes is blocked until they look away (no accidental pick)
+    user.look_at_item(kind="write", seconds=2.0)
+    assert isinstance(user.ctl.menu, TalkBoard)
+    user.look(700, 300, 0.6)
+
+
+def test_talk_board_says_a_phrase_once(screen):
+    ctl, desk, _, user = setup(screen)
+    open_talk_board(user)
+    user.look_at_item(label="Susadım")
+    assert desk.actions("speak") == [("speak", "Susadım")]  # once, although the eyes stayed there
+    assert ctl.mode == "menu" and isinstance(ctl.menu, TalkBoard)  # the board stays open
+    assert "Susadım" not in json.dumps(ctl.events, ensure_ascii=False)  # what is said is not logged
+
+
+def test_help_alarm_rings_until_stopped(screen):
+    ctl, desk, _, user = setup(screen)
+    open_talk_board(user)
+    user.look_at_item(kind="help")
+    assert desk.actions("alarm") == [("alarm", True)]
+    user.look(960, 300, ctl.cfg.dwell.timeout_s + 5)  # looking elsewhere: no timeout
+    assert ctl.mode == "menu" and ctl.menu.alarm
+    user.look_at_item(kind="stop")
+    assert desk.actions("alarm") == [("alarm", True), ("alarm", False)]
+    assert ctl.mode == "menu" and not ctl.menu.alarm
+
+
+def test_type_and_speak(screen):
+    """The talk keyboard says the sentence and sends nothing to the page."""
+    ctl, desk, _, user = setup(screen)
+    open_talk_board(user)
+    user.look_at_item(kind="write")
+    assert isinstance(ctl.menu, GazeKeyboard) and ctl.speak_mode
+    user.look_at_item(label="s")
+    user.look(960, 300, 0.6)
+    user.look_at_item(label="u")
+    user.look(960, 300, 0.6)
+    user.look_at_item(kind="enter")
+    assert desk.actions("speak") == [("speak", "su")]
+    assert desk.typed == ""  # nothing typed into the page
+    assert isinstance(ctl.menu, TalkBoard)
 
 
 def test_double_letters_need_a_glance_away(screen):
@@ -335,7 +397,7 @@ def test_menu_offers_recalibration_only_when_asked(screen):
     user.close_eyes(950, 270)
     assert ctl.mode == "menu"  # the menu, not a calibration
     kinds = [it.kind for it in ctl.menu.items]
-    assert kinds[-5:] == ["recalibrate", "scroll_up", "scroll_down", "back", "close"]
+    assert kinds[-6:] == ["recalibrate", "scroll_up", "scroll_down", "back", "talk", "close"]
     user.look_at_item(kind="recalibrate")
     assert ctl.recalibration_requested
     assert ctl.mode == "cursor"

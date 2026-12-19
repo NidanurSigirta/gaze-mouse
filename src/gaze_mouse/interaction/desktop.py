@@ -38,6 +38,8 @@ class Desktop(Protocol):
     def focus(self, window: int | None) -> None: ...
     def capture(self, x: float, y: float, taskbar: bool) -> Capture: ...
     def still_there(self, target: Target) -> bool: ...  # is the element still on the page?
+    def speak(self, text: str) -> None: ...  # out loud, without waiting
+    def alarm(self, on: bool, phrase: str = "") -> None: ...  # the help alarm
     def sleep(self, seconds: float) -> None: ...
 
 
@@ -52,7 +54,7 @@ class Display(Protocol):
 class WindowsDesktop:
     """Mouse and keyboard through pynput, windows through Win32, elements through UI Automation."""
 
-    def __init__(self, mouse_nudge_wait: float = 0.15):
+    def __init__(self, mouse_nudge_wait: float = 0.15, lang: str = "tr"):
         from pynput.keyboard import Controller as KeyController
         from pynput.keyboard import Key
         from pynput.mouse import Button
@@ -66,6 +68,25 @@ class WindowsDesktop:
         self._button, self._key = Button, Key
         self._nudge_wait = mouse_nudge_wait
         self.size = win32.screen_size_px()
+        self._lang = lang
+        self._speaker = self._alarm = None  # started on first use
+
+    def speak(self, text):
+        from .speech import Speaker
+
+        if self._speaker is None:
+            self._speaker = Speaker(self._lang)
+        self._speaker.say(text)
+
+    def alarm(self, on, phrase=""):
+        from .speech import Alarm
+
+        if self._alarm is None:
+            self._alarm = Alarm(self._lang)
+        if on:
+            self._alarm.start(phrase)
+        else:
+            self._alarm.stop()
 
     def move(self, x, y):
         self._mouse.position = (int(x), int(y))
