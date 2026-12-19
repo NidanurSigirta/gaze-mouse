@@ -1,8 +1,29 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
 .venv/
+venv/
+
+# Tools
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Personal data: calibration recordings, models and session logs never leave this computer
 data/
+study*.json
+
+# Media (only figures in docs/ are part of the repository)
 *.avi
+*.mp4
 *.jpg
 *.png
+*.gif
 !docs/**/*.png
+!docs/**/*.gif

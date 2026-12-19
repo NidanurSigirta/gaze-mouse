@@ -1,0 +1,98 @@
+"""User-facing text in Turkish and English.
+
+Only text shown to the user lives here. Log messages and code are in English.
+"""
+
+from __future__ import annotations
+
+STRINGS: dict[str, dict[str, str]] = {
+    "tr": {
+        "scroll_up": "Yukarı",
+        "scroll_down": "Aşağı",
+        "back": "Geri",
+        "close": "Kapat",
+        "backspace": "Sil",
+        "space": "Boşluk",
+        "enter": "Ara",
+        "calibration_intro": "Noktalara bak (9 nokta, ~15 sn)",
+        "calibration_retry": "Kalibrasyon iyi olmadi - bir kez daha. Basini sabit tut.",
+        "status_active": "AKTIF",
+        "status_menu": "MENU",
+        "status_paused": "DURAKLATILDI (F8)",
+        "status_blink": "kirpma",
+        "status_no_face": "yuz yok",
+        "status_help": "F8 dur   F9 kapat",
+        "collect_title": "KALIBRASYON (~2 dk)",
+        "collect_sit": "Rahat otur, ekrana normal mesafede bak.",
+        "collect_dots": "Turuncu noktanin ortasindaki siyah benege bak. Nokta hareket ederse takip et.",
+        "collect_blink": "'CIFT KIRP' yazinca iki kez goz kirp.",
+        "collect_ready": "Hazir olunca SPACE  (ESC: iptal)",
+        "collect_face_yes": "yuz: VAR",
+        "collect_face_no": "yuz: YOK - kameraya bak",
+        "collect_double_blink": "CIFT KIRP",
+        "collect_phase_grid": "1/5 noktalara bak",
+        "collect_phase_pursuit": "2/5 noktayi takip et",
+        "collect_phase_head": "3/5 noktaya bakarken basini oynat",
+        "collect_phase_test": "4/5 noktalara bak",
+        "collect_phase_blink": "5/5 kirpma",
+        "collect_head_keep": "Gozun noktada kalsin, basini YAVASCA oynat:",
+        "collect_head_updown": "yukari - asagi",
+        "collect_head_leftright": "saga - sola",
+        "collect_head_closer": "ekrana yaklas - uzaklas",
+        "status_posture": "oturus degisti: menude AYARLA",
+        "recalibrate": "Ayarla",
+        "target_gone": "o dugme artik yok - tiklanmadi",
+        "volume_up": "Ses +",
+        "volume_down": "Ses -",
+        "volume_mute": "Sessiz",
+        "recalibration_intro": "Oturus degisti: yeniden ayar (9 nokta, ~15 sn)",
+    },
+    "en": {
+        "scroll_up": "Up",
+        "scroll_down": "Down",
+        "back": "Back",
+        "close": "Close",
+        "backspace": "Delete",
+        "space": "Space",
+        "enter": "Search",
+        "calibration_intro": "Look at the dots (9 dots, ~15 s)",
+        "calibration_retry": "Calibration was not good - once more. Keep your head still.",
+        "status_active": "ACTIVE",
+        "status_menu": "MENU",
+        "status_paused": "PAUSED (F8)",
+        "status_blink": "blink",
+        "status_no_face": "no face",
+        "status_help": "F8 pause   F9 quit",
+        "collect_title": "CALIBRATION (~2 min)",
+        "collect_sit": "Sit comfortably at your normal distance from the screen.",
+        "collect_dots": "Look at the black dot in the orange circle. Follow it when it moves.",
+        "collect_blink": "When 'DOUBLE BLINK' appears, blink twice.",
+        "collect_ready": "Press SPACE when ready  (ESC: cancel)",
+        "collect_face_yes": "face: FOUND",
+        "collect_face_no": "face: NOT FOUND - look at the camera",
+        "collect_double_blink": "DOUBLE BLINK",
+        "collect_phase_grid": "1/5 look at the dots",
+        "collect_phase_pursuit": "2/5 follow the dot",
+        "collect_phase_head": "3/5 move your head, eyes on the dot",
+        "collect_phase_test": "4/5 look at the dots",
+        "collect_phase_blink": "5/5 blinking",
+        "collect_head_keep": "Keep your eyes on the dot, move your head SLOWLY:",
+        "collect_head_updown": "up - down",
+        "collect_head_leftright": "left - right",
+        "collect_head_closer": "closer - farther",
+        "status_posture": "position changed: RECALIBRATE in the menu",
+        "recalibrate": "Recalibrate",
+        "target_gone": "that button is gone - not clicked",
+        "volume_up": "Volume +",
+        "volume_down": "Volume -",
+        "volume_mute": "Mute",
+        "recalibration_intro": "Your position changed: recalibrating (9 dots, ~15 s)",
+    },
+}
+
+LANGUAGES = tuple(STRINGS)
+
+
+def text(key: str, lang: str = "tr") -> str:
+    """Return the text for ``key`` in ``lang``, falling back to English."""
+    return STRINGS.get(lang, STRINGS["en"]).get(key) or STRINGS["en"][key]
