@@ -178,6 +178,23 @@ def test_talk_board_says_a_phrase_once(screen):
     assert "Susadım" not in json.dumps(ctl.events, ensure_ascii=False)  # what is said is not logged
 
 
+def test_background_stays_quiet_until_the_talk_board_is_left(screen):
+    """Live test 30: "right after the phrase the video sound came back - keep it off until I go
+    back to that page"."""
+    ctl, desk, _, user = setup(screen)
+    open_talk_board(user)
+    user.look_at_item(label="Susadım")
+    user.look(700, 300, 0.6)
+    user.look_at_item(kind="write")  # the talk keyboard is still the talk board
+    user.look(960, 300, 0.6)
+    user.look_at_item(kind="close")  # back to the board
+    assert desk.actions("quiet") == [("quiet", True)]
+    user.look(700, 300, 0.6)
+    user.look_at_item(kind="close")  # leave the board: the page's sound comes back
+    assert desk.actions("quiet") == [("quiet", True), ("quiet", False)]
+    assert ctl.mode == "cursor"
+
+
 def test_help_alarm_rings_until_stopped(screen):
     ctl, desk, _, user = setup(screen)
     open_talk_board(user)
@@ -326,6 +343,19 @@ def test_vanished_button_is_not_clicked(screen):
     assert desk.actions("click") == []
     assert ctl.mode == "cursor"
     assert ctl.events[-1]["gone"] is True
+
+
+@pytest.mark.parametrize("explorer", [True, False])
+def test_files_in_file_explorer_open_with_a_double_click(screen, explorer):
+    """Live test 28: "the CV did not open" - a click only selects a file in File Explorer."""
+    cv = Target(930, 250, 1010, 290, "list_item", "file")  # small: not found as a picture card
+    ctl, desk, _, user = setup(screen, targets=(cv,))
+    desk.file_explorer = explorer
+    user.close_eyes(970, 270)
+    item = next(it for it in ctl.menu.items if it.kind == "target")
+    user.look(*item.center, 4)
+    assert len(desk.actions("double_click" if explorer else "click")) == 1
+    assert ctl.events[-1]["double"] is explorer
 
 
 def test_learned_offset_is_capped(screen):

@@ -19,12 +19,16 @@ class FakeDesktop:
     typed: str = ""
     captures: list[tuple] = field(default_factory=list)
     gone: list[Target] = field(default_factory=list)  # elements that vanished after the capture
+    file_explorer: bool = False  # the captured window is File Explorer
 
     def move(self, x, y):
         self.log.append(("move", round(x), round(y)))
 
-    def click(self, x, y):
-        self.log.append(("click", round(x), round(y)))
+    def click(self, x, y, double=False):
+        self.log.append(("double_click" if double else "click", round(x), round(y)))
+
+    def opens_on_double_click(self, window):
+        return self.file_explorer
 
     def scroll(self, x, y, up, steps, pause):
         self.log.append(("scroll", "up" if up else "down", steps))
@@ -61,6 +65,9 @@ class FakeDesktop:
 
     def alarm(self, on, phrase=""):
         self.log.append(("alarm", on))
+
+    def quiet(self, on):
+        self.log.append(("quiet", on))
 
     def sleep(self, seconds):
         pass

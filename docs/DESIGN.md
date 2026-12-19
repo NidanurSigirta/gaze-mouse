@@ -125,6 +125,8 @@ clicking hit the right target 8 % of the time. Some form of magnification or cho
 | Feedback | Decision |
 |---|---|
 | "Back didn't leave the page" | The Back key went to our own window; the page window is focused first |
+| Live test 30, File Explorer: "the keyboard opens instead of the file" | Explorer shows each file name as an edit field inside the file's row; text fields inside list rows are dropped, so the row is the block |
+| Live test 28, File Explorer: "the CV did not open, and I could not open Downloads on the left" | A click only selects a file there: files and folders in Explorer get a double click. Three big "Recommended" cards had made the window a card page that showed only them: gaze more than 1.5 cm outside the cards' area now magnifies around the gaze |
 | "I'm on YouTube, I close my eyes down here and can't switch to Google" | Taskbar menu: app buttons only. The system tray (network, sound, clock) is never offered |
 
 ## 7. Typing
@@ -155,7 +157,17 @@ away in every menu (*Talk*, between *Back* and *Close*).
 | Does the gaze loop wait while it speaks? | No: a background thread speaks queued phrases |
 | Staring at a phrase would repeat it | The phrase just said is blocked until the eyes move away, like a key |
 | The *Talk* button and *Type, speak* are at the same place | The board item under the eyes starts blocked |
-| What if the laptop is muted? | The alarm unmutes and raises the volume to at least 80 %, then restores it |
+| What if the laptop is muted? | The alarm unmutes and sets the volume to 100 %, then restores it |
+| Live test 28: "music was playing on YouTube, *I need help* was not heard" | Every other program's audio session is muted while the alarm rings (restored on *Stop*); first version only raised the volume to 80 % |
+| Live test 29: "the music did not come back after *Stop*" | The sessions were unmuted, but YouTube had paused. The alarm now pauses playing media itself (media Play/Pause key, only if another program is playing) and resumes it on *Stop* |
+| Live test 29: "with the volume low the phrases are quiet" | Speech at 100 % with other programs muted |
+| Live test 29: "add an alarm sound, the voice alone is not heard" | A siren (650-1500 Hz sweep with overtones) replaced the two beeps |
+| Live test 30: the siren "sounds like a screeching cat" | The familiar two-tone ambulance call: 587 / 440 Hz, 0.6 s each, soft attack and release |
+| Live test 30: "after a phrase the video sound comes back at once - someone who needs to say something urgent is not interested in the background" | The loud moment lasts while the talk board (and its keyboard) is open: media paused, others muted, 100 %; leaving the board puts everything back |
+
+Live test 32 (with `GazeMouse.exe`): 19 menus, 19 selections, no timeouts; a file opened in File
+Explorer, the alarm rang and stopped twice, a Google search typed. The user: "everything worked
+very well" - the ambulance call, the paused music on the talk board and its return.
 | Could the alarm stop by itself? | No: no timeout while it rings; only *Stop*, or quitting the program |
 | Is what the person says logged? | No: only "talk" and the item kind |
 | Five buttons in the right column | 3.4 cm each (2.7 cm with *Recalibrate*), as big as the keyboard keys that worked in live test 26 |

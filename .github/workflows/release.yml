@@ -1,0 +1,58 @@
+name: Release
+
+# Continuous delivery: pushing a version tag (git tag v1.0.0 && git push origin v1.0.0) tests the
+# code, builds GazeMouse.exe, checks that the packaged program loads every part, and publishes
+# the zip on the GitHub Releases page - ready to download, no Python needed.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:  # a manual build: the zip is kept as a workflow artifact, nothing is published
+
+permissions:
+  contents: write  # to create the release
+
+jobs:
+  build:
+    name: Build GazeMouse.exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]" "pyinstaller==6.22.3"
+      - name: Test
+        run: pytest -q
+      - name: Tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          version=$(python -c "import gaze_mouse; print(gaze_mouse.__version__)")
+          test "v$version" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != version $version"; exit 1; }
+      - name: Build
+        working-directory: packaging
+        run: pyinstaller GazeMouse.spec --noconfirm --distpath ../dist --workpath ../build
+      - name: Self-test of the packaged program
+        run: dist/GazeMouse/GazeMouse.exe selftest
+      - name: Zip
+        shell: pwsh
+        run: |
+          $v = python -c "import gaze_mouse; print(gaze_mouse.__version__)"
+          Copy-Item docs/KULLANIM.txt dist/GazeMouse/OKU-BENI.txt
+          Compress-Archive -Path dist/GazeMouse -DestinationPath "GazeMouse-$v-windows.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GazeMouse-windows
+          path: GazeMouse-*-windows.zip
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: gh release create "$GITHUB_REF_NAME" GazeMouse-*-windows.zip --title "Gaze Mouse $GITHUB_REF_NAME" --generate-notes

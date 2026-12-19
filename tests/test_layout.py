@@ -57,6 +57,31 @@ def test_shop_grid_of_product_links_does_not_magnify(screen):
     assert all(p in plan.blocks for p in products)
 
 
+def test_file_explorer_folders_next_to_big_file_cards(screen):
+    """Live test 28: three big "Recommended" file cards made File Explorer a card page, so
+    the folders on the left (Downloads) were never offered."""
+    files = [Target(480 + 520 * i, 410, 960 + 520 * i, 820, "list_item", "file") for i in range(3)]
+    folders = [Target(80, 300 + 70 * i, 300, 350 + 70 * i, "tree_item", "folder") for i in range(8)]
+    downloads = folders[6]
+    plan = layout.plan_page([], files + folders, downloads.cx, downloads.cy, screen, ASPECT, CFG)
+    assert plan.zoom is not None
+    assert downloads in plan.blocks
+    on_a_file = layout.plan_page([], files + folders, 1240, 600, screen, ASPECT, CFG)
+    assert on_a_file.zoom is None and files[1] in on_a_file.blocks  # the cards still work
+
+
+def test_file_name_fields_are_not_search_boxes(screen):
+    """Live test 30: File Explorer exposes each file name as an edit field inside its row;
+    selecting it opened the keyboard instead of the file."""
+    rows = [Target(500, 600 + 40 * i, 1500, 636 + 40 * i, "list_item", "file") for i in range(5)]
+    names = [Target(560, r.top + 4, 900, r.bottom - 4, "edit", "name") for r in rows]
+    search = Target(1300, 100, 1700, 140, "edit", "Search")  # a real search box stays
+    plan = layout.plan_page([], rows + names + [search], 700, 698, screen, ASPECT, CFG)
+    assert not any(b.kind == "edit" and b is not search for b in plan.blocks)
+    assert rows[2] in plan.blocks
+    assert search in layout.drop_cell_fields(rows + names + [search])
+
+
 def test_gap_between_card_rows_does_not_magnify(screen):
     """Live test 20: "I told you not to magnify the YouTube home page"."""
     grid = [card(120 + 416 * c, 160 + 440 * r) for r in range(2) for c in range(3)]

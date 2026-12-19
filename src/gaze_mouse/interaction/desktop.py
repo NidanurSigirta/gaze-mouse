@@ -29,7 +29,8 @@ class Capture:
 
 class Desktop(Protocol):
     def move(self, x: float, y: float) -> None: ...
-    def click(self, x: float, y: float) -> None: ...
+    def click(self, x: float, y: float, double: bool = False) -> None: ...
+    def opens_on_double_click(self, window: int | None) -> bool: ...  # File Explorer
     def scroll(self, x: float, y: float, up: bool, steps: int, pause: float) -> None: ...
     def type_text(self, text: str) -> None: ...
     def press(self, key: str) -> None: ...  # "backspace" or "enter"
@@ -40,6 +41,7 @@ class Desktop(Protocol):
     def still_there(self, target: Target) -> bool: ...  # is the element still on the page?
     def speak(self, text: str) -> None: ...  # out loud, without waiting
     def alarm(self, on: bool, phrase: str = "") -> None: ...  # the help alarm
+    def quiet(self, on: bool) -> None: ...  # pause media, mute others, full volume (talk board)
     def sleep(self, seconds: float) -> None: ...
 
 
@@ -69,7 +71,17 @@ class WindowsDesktop:
         self._nudge_wait = mouse_nudge_wait
         self.size = win32.screen_size_px()
         self._lang = lang
-        self._speaker = self._alarm = None  # started on first use
+        self._speaker = self._alarm = self._quiet = None  # started on first use
+
+    def quiet(self, on):
+        from .speech import LoudMoment
+
+        if on and self._quiet is None:
+            self._quiet = LoudMoment(pause_media=True)
+            self._quiet.begin()
+        elif not on and self._quiet is not None:
+            self._quiet.end()
+            self._quiet = None
 
     def speak(self, text):
         from .speech import Speaker
@@ -91,9 +103,13 @@ class WindowsDesktop:
     def move(self, x, y):
         self._mouse.position = (int(x), int(y))
 
-    def click(self, x, y):
+    def click(self, x, y, double=False):
         self.move(x, y)
-        self._mouse.click(self._button.left)
+        self._mouse.click(self._button.left, 2 if double else 1)
+
+    def opens_on_double_click(self, window):
+        """File Explorer only selects a file or folder on a click; a double click opens it."""
+        return bool(window) and self._win32.window_class(window) in ("CabinetWClass", "ExploreWClass")
 
     def scroll(self, x, y, up, steps, pause):
         self.move(x, y)

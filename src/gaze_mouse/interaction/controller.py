@@ -83,6 +83,7 @@ class Controller:
         self.menu_on_taskbar = False
         self.phrases = list(i18n.PHRASES.get(config.language, i18n.PHRASES["en"]))
         self.speak_mode = False  # the keyboard's text is spoken, not typed into a page
+        self.talk_quiet = False  # the talk board (or its keyboard) has silenced the background
 
     # ------------------------------------------------------------ per frame
     def step(
@@ -201,6 +202,9 @@ class Controller:
     def open_talk(self, now: float, blocked: int | None = None) -> None:
         self.menu_on_taskbar = False
         self.speak_mode = False
+        if not self.talk_quiet:  # background media paused and muted until the board is left
+            self.desktop.quiet(True)
+            self.talk_quiet = True
         board = TalkBoard(
             self.screen.width,
             self.screen.height,
@@ -273,6 +277,9 @@ class Controller:
         self.display.update_menu(self.menu.render(self.highlight, state.progress))
 
     def _close(self, now: float) -> None:
+        if self.talk_quiet:  # back to the page: its sound comes back (live test 30)
+            self.desktop.quiet(False)
+            self.talk_quiet = False
         self.display.close_menu()
         self.mode, self.menu = "cursor", None
         self.selector.blocked = None
@@ -349,8 +356,15 @@ class Controller:
                 ev["gone"] = True
                 msg = i18n.text("target_gone", self.cfg.language)
             else:
-                self.desktop.click(*t.click_point)
-                msg = "click: " + t.kind
+                # Live test 28: "the CV did not open" - File Explorer selects a file on a click
+                double = (
+                    t.kind == "list_item"
+                    and mc.double_click_explorer
+                    and self.desktop.opens_on_double_click(self.focus_window)
+                )
+                self.desktop.click(*t.click_point, double=double)
+                ev["double"] = double
+                msg = ("double click: " if double else "click: ") + t.kind
                 open_keyboard = t.kind in TEXT_INPUT_KINDS
         elif item.kind == "back":
             # Keyboard focus must go back to the page, not to our own window

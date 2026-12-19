@@ -7,6 +7,11 @@ Commands, in the order a new user runs them::
     gaze-mouse train     --profile ayse   # trains the personal gaze model
     gaze-mouse run       --profile ayse   # live use (add --show-gaze for demo videos)
     gaze-mouse report                     # anonymous summary of all profiles' sessions
+
+    gaze-mouse start                      # setup if needed, then run, then export (what
+                                          # GazeMouse.exe does on a double click)
+    gaze-mouse export                     # session logs -> one zip to send to the study lead
+    gaze-mouse import FILE.zip --profile p01   # the study lead adds a participant's zip
 """
 
 from __future__ import annotations
@@ -14,7 +19,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
+import zipfile
 from dataclasses import replace
+from pathlib import Path
 
 from . import __version__, i18n, paths
 from .config import DEFAULT
@@ -78,6 +86,137 @@ def _cmd_run(args) -> int:
     return 0
 
 
+RESULTS_PREFIX = "gaze-mouse-sonuclar"
+
+
+def export_results(profile: str, out_dir: Path) -> Path | None:
+    """Zip the profile's session logs (gaze numbers, event kinds and timings - no images, no
+    typed text) into ``out_dir``, for a participant to send to the study lead. ``None`` if the
+    profile has no sessions."""
+    files = paths.session_files(profile)
+    if not files:
+        return None
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{RESULTS_PREFIX}-{time.strftime('%Y%m%d-%H%M%S')}.zip"
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in files:
+            z.write(f, f.name)
+    return out
+
+
+def import_results(zip_file: Path, profile: str) -> int:
+    """Add the session logs of a participant's zip to ``profile``. Only ``session_*.npz`` files
+    are taken (nothing else is extracted, and no paths from inside the zip are used)."""
+    dest = paths.profile_dir(profile, create=True)
+    n = 0
+    with zipfile.ZipFile(zip_file) as z:
+        for name in z.namelist():
+            base = Path(name).name
+            if base.startswith("session_") and base.endswith(".npz") and base == name:
+                (dest / base).write_bytes(z.read(name))
+                n += 1
+    return n
+
+
+def _cmd_export(args) -> int:
+    out = export_results(args.profile, Path(args.out) if args.out else paths.data_root().parent)
+    if out is None:
+        print("No sessions to export yet.")
+        return 1
+    print(f"Results: {out}")
+    return 0
+
+
+def _cmd_import(args) -> int:
+    n = import_results(Path(args.file), args.profile)
+    print(f"{n} session(s) added to profile '{args.profile}'. Now: gaze-mouse report {args.profile}")
+    return 0 if n else 1
+
+
+def _cmd_start(args) -> int:
+    """Double-click flow: first use runs the setup; then live use; afterwards the session logs
+    are put into one zip next to the program, ready to send."""
+    tr = args.lang == "tr"
+    if not paths.model_path(args.profile).exists():
+        print(
+            "Ilk kullanim: ekrandaki noktalara bakin (2 kez, ~2'ser dakika)."
+            if tr
+            else "First use: look at the dots on the screen (twice, ~2 minutes each).",
+            flush=True,
+        )
+        if _cmd_setup(args) != 0:
+            return 1
+    code = _cmd_run(args)
+    out = export_results(args.profile, paths.data_root().parent)
+    if out is not None:
+        msg = "Sonuclar bu dosyada (gondermek icin): " if tr else "Your results (to send): "
+        print(msg + str(out), flush=True)
+    return code
+
+
+def selftest() -> list[tuple[str, str]]:
+    """Load every heavy part without a camera or a screen action: used to check the packaged
+    program on this computer and in the release pipeline. Returns (part, "ok" / error)."""
+    import numpy as np
+
+    def mediapipe_face_mesh():
+        import mediapipe as mp
+
+        with mp.solutions.face_mesh.FaceMesh(max_num_faces=1, refine_landmarks=True) as mesh:
+            mesh.process(np.zeros((480, 640, 3), np.uint8))
+
+    def gaze_model():
+        from sklearn.linear_model import RidgeCV
+
+        RidgeCV().fit(np.random.default_rng(0).normal(size=(20, 16)), np.zeros((20, 2)))
+
+    def screen_and_menu():
+        from .ui.talk import TalkBoard, load_phrases
+
+        TalkBoard(1920, 1080, load_phrases("tr")).render()
+
+    def desktop_control():
+        import pynput.keyboard
+        import pynput.mouse  # noqa: F401
+
+        if sys.platform == "win32":
+            import uiautomation  # noqa: F401
+
+    def voice():
+        if sys.platform != "win32":
+            return
+        import comtypes
+
+        from .interaction.speech import _make_voice
+
+        comtypes.CoInitialize()
+        print(f"    voice: {_make_voice('tr').Voice.GetDescription()}")
+
+    results = []
+    for name, check in [
+        ("mediapipe face mesh", mediapipe_face_mesh),
+        ("gaze model (scikit-learn)", gaze_model),
+        ("menus and fonts", screen_and_menu),
+        ("mouse, keyboard, UI Automation", desktop_control),
+        ("speech", voice),
+    ]:
+        try:
+            check()
+            results.append((name, "ok"))
+        except Exception as e:  # report every part, do not stop at the first
+            # Without a voice the program still works (only the talk board is silent)
+            level = "warning" if name == "speech" else "error"
+            results.append((name, f"{level}: {type(e).__name__}: {e}"))
+    return results
+
+
+def _cmd_selftest(_args) -> int:
+    results = selftest()
+    for name, status in results:
+        print(f"  {name:32s} {status}")
+    return 1 if any(s.startswith("error") for _, s in results) else 0
+
+
 def _cmd_report(args) -> int:
     from . import report
 
@@ -132,10 +271,31 @@ def build_parser() -> argparse.ArgumentParser:
     rep.add_argument("--json", help="also write per-session details to this JSON file")
     rep.set_defaults(func=_cmd_report)
     sub.add_parser("profiles", help="list profiles").set_defaults(func=_cmd_profiles)
+    start = with_profile(sub.add_parser("start", help="setup if needed, run, then export the results"))
+    start.add_argument("--rounds", type=int, default=2, help=argparse.SUPPRESS)
+    start.add_argument("--show-gaze", action="store_true", help=argparse.SUPPRESS)
+    start.add_argument("-v", "--verbose", action="store_true", help=argparse.SUPPRESS)
+    start.set_defaults(func=_cmd_start)
+    exp = with_profile(sub.add_parser("export", help="zip the session logs to send to the study lead"))
+    exp.add_argument("--out", help="folder for the zip (default: next to the data folder)")
+    exp.set_defaults(func=_cmd_export)
+    imp = sub.add_parser("import", help="add a participant's results zip to a profile")
+    imp.add_argument("file", help="the gaze-mouse-sonuclar-*.zip file")
+    imp.add_argument("--profile", required=True, help="participant code, for example p01")
+    imp.set_defaults(func=_cmd_import)
+    sub.add_parser("selftest", help="check that every part loads (no camera needed)").set_defaults(
+        func=_cmd_selftest
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if not argv and paths.is_frozen():  # GazeMouse.exe double-clicked
+        code = main(["start"])
+        input("\nEnter: kapat / close")
+        return code
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)

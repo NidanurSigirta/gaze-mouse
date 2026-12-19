@@ -3,17 +3,28 @@
 * :class:`Speaker` says phrases with the Windows voice of the menu language (Windows 10/11
   ship a Turkish voice, "Tolga", among the newer "OneCore" voices; no internet, no cost).
   Phrases are queued and spoken by a background thread, so the gaze loop never waits.
-* :class:`Alarm` repeats a loud two-tone signal and the help phrase until it is stopped.
-  While it runs the computer is unmuted and at least at 80 % volume (restored afterwards):
-  a muted laptop must not swallow a call for help.
+* :class:`Alarm` repeats a siren and the help phrase until it is stopped.
+
+While the talk board is open, and while the alarm rings, it is a *loud moment*
+(:class:`LoudMoment`): a playing video or song is paused, every other program is muted and the
+speakers go to 100 %; everything is put back afterwards. Live test 29: "with the volume low
+the phrases are quiet too", "the call for help is not heard over the music". Live test 30:
+"right after a phrase the video sound came back - it should stay off until I go back to that
+page", so the moment lasts as long as the board, not one phrase.
 
 Nothing is recorded or written to disk.
 """
 
 from __future__ import annotations
 
+import contextlib
+import io
+import os
 import queue
 import threading
+import wave
+
+import numpy as np
 
 # Speech token registries: the newer OneCore voices (with the Turkish one) and the classic ones
 _VOICE_CATEGORIES = (
@@ -21,7 +32,9 @@ _VOICE_CATEGORIES = (
     r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices",
 )
 _LANG_IDS = {"tr": "41f", "en": "409"}  # Windows language ids (hex) as voices list them
-ALARM_MIN_VOLUME = 0.8
+LOUD_VOLUME = 1.0
+VK_MEDIA_PLAY_PAUSE = 0xB3
+SESSION_ACTIVE = 1  # AudioSessionStateActive: the program is playing sound right now
 
 
 def _make_voice(lang: str):
@@ -48,8 +61,113 @@ def _make_voice(lang: str):
     return voice
 
 
+HI_LO_HZ = (587.0, 440.0)  # the classic two-tone ambulance call (D5 - A4)
+TONE_S = 0.6
+
+
+def siren_wav(cycles: int = 2, rate: int = 22050) -> bytes:
+    """The well-known two-tone ambulance call ("dee-daa") as WAV bytes.
+
+    Live test 30: a sweeping siren with overtones sounded "like a screeching cat". Two calm,
+    familiar notes, a soft attack and release on each, and only a light second harmonic."""
+    n = int(TONE_S * rate)
+    t = np.arange(n) / rate
+    env = np.minimum(1, np.minimum(t, TONE_S - t) / 0.03)  # 30 ms fade in and out: no clicks
+    tones = []
+    for f in HI_LO_HZ:
+        ph = 2 * np.pi * f * t
+        tones.append((np.sin(ph) + 0.2 * np.sin(2 * ph)) * env)
+    wave_ = np.tile(np.concatenate(tones), cycles)
+    samples = (wave_ * 0.85 / np.abs(wave_).max() * 32767).astype("<i2")
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(samples.tobytes())
+    return buf.getvalue()
+
+
+def mute_others(sessions, own_pid: int) -> list:
+    """Mute the audio sessions of other programs; returns what to restore."""
+    muted = []
+    for s in sessions:
+        try:
+            if s.ProcessId == own_pid:
+                continue
+            vol = s.SimpleAudioVolume
+            muted.append((vol, vol.GetMute()))
+            vol.SetMute(1, None)
+        except Exception:
+            continue
+    return muted
+
+
+def others_playing(sessions, own_pid: int) -> bool:
+    """Is another program (a browser with a video, a music player) playing sound right now?"""
+    for s in sessions:
+        with contextlib.suppress(Exception):
+            if s.ProcessId not in (own_pid, 0) and s.State == SESSION_ACTIVE:
+                return True
+    return False
+
+
+def _press_media_key() -> None:
+    import ctypes
+
+    user32 = ctypes.windll.user32
+    user32.keybd_event(VK_MEDIA_PLAY_PAUSE, 0, 0, 0)
+    user32.keybd_event(VK_MEDIA_PLAY_PAUSE, 0, 2, 0)  # key up
+
+
+class LoudMoment:
+    """Speakers at 100 % and other programs muted; :meth:`end` puts everything back.
+
+    ``pause_media``: also pause a playing video or song (the media Play/Pause key) and resume
+    it at the end. Live test 29: muting alone left YouTube paused after the alarm."""
+
+    def __init__(self, pause_media: bool = False):
+        self.pause_media = pause_media
+        self._saved: tuple[float, int] | None = None
+        self._muted: list = []
+        self._paused = False
+
+    def begin(self) -> None:
+        try:
+            from pycaw.pycaw import AudioUtilities
+
+            ev = AudioUtilities.GetSpeakers().EndpointVolume
+            sessions = AudioUtilities.GetAllSessions()
+        except Exception:
+            return  # no audio control: speak at the current volume
+        pid = os.getpid()
+        if self.pause_media and others_playing(sessions, pid):
+            _press_media_key()
+            self._paused = True
+        self._muted = mute_others(sessions, pid)
+        with contextlib.suppress(Exception):
+            self._saved = (ev.GetMasterVolumeLevelScalar(), ev.GetMute())
+            ev.SetMute(0, None)
+            ev.SetMasterVolumeLevelScalar(LOUD_VOLUME, None)
+
+    def end(self) -> None:
+        if self._saved is not None:
+            with contextlib.suppress(Exception):
+                from pycaw.pycaw import AudioUtilities
+
+                ev = AudioUtilities.GetSpeakers().EndpointVolume
+                ev.SetMasterVolumeLevelScalar(self._saved[0], None)
+                ev.SetMute(self._saved[1], None)
+        for vol, was_muted in self._muted:
+            with contextlib.suppress(Exception):  # the program was closed meanwhile
+                vol.SetMute(was_muted, None)
+        if self._paused:
+            _press_media_key()  # play again what the alarm paused
+        self._saved, self._muted, self._paused = None, [], False
+
+
 class Speaker:
-    """Says phrases one after another in a background thread."""
+    """Says phrases one after another in a background thread, loud and clear."""
 
     def __init__(self, lang: str = "tr"):
         self.lang = lang
@@ -81,13 +199,14 @@ class Speaker:
 
 
 class Alarm:
-    """A repeating help signal: two tones, then the help phrase, until :meth:`stop`."""
+    """A repeating siren and the help phrase, until :meth:`stop`."""
 
     def __init__(self, lang: str = "tr"):
         self.lang = lang
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
-        self._saved_volume: tuple[float, int] | None = None
+        self._loud = LoudMoment(pause_media=True)
+        self._siren = siren_wav()
 
     @property
     def running(self) -> bool:
@@ -97,7 +216,7 @@ class Alarm:
         if self.running:
             return
         self._stop.clear()
-        self._raise_volume()
+        self._loud.begin()
         self._thread = threading.Thread(target=self._run, args=(phrase,), name="alarm", daemon=True)
         self._thread.start()
 
@@ -106,7 +225,7 @@ class Alarm:
         if self._thread is not None:
             self._thread.join(timeout=5)
         self._thread = None
-        self._restore_volume()
+        self._loud.end()
 
     def _run(self, phrase: str) -> None:
         import winsound
@@ -119,43 +238,7 @@ class Alarm:
         except Exception:
             voice = None
         while not self._stop.is_set():
-            for _ in range(3):
-                if self._stop.is_set():
-                    return
-                winsound.Beep(1400, 250)
-                winsound.Beep(900, 250)
+            winsound.PlaySound(self._siren, winsound.SND_MEMORY)  # 2 x dee-daa, 2.4 s
             if voice is not None and not self._stop.is_set():
                 voice.Speak(phrase)
-            self._stop.wait(0.4)
-
-    # The speakers' master volume through Windows Core Audio (pycaw); skipped if unavailable
-    def _endpoint(self):
-        try:
-            from pycaw.pycaw import AudioUtilities
-
-            return AudioUtilities.GetSpeakers().EndpointVolume
-        except Exception:
-            return None
-
-    def _raise_volume(self) -> None:
-        ev = self._endpoint()
-        if ev is None:
-            return
-        try:
-            self._saved_volume = (ev.GetMasterVolumeLevelScalar(), ev.GetMute())
-            ev.SetMute(0, None)
-            if self._saved_volume[0] < ALARM_MIN_VOLUME:
-                ev.SetMasterVolumeLevelScalar(ALARM_MIN_VOLUME, None)
-        except Exception:
-            self._saved_volume = None
-
-    def _restore_volume(self) -> None:
-        ev, saved = self._endpoint(), self._saved_volume
-        self._saved_volume = None
-        if ev is None or saved is None:
-            return
-        try:
-            ev.SetMasterVolumeLevelScalar(saved[0], None)
-            ev.SetMute(saved[1], None)
-        except Exception:
-            pass
+            self._stop.wait(0.2)

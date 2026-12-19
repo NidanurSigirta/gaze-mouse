@@ -27,3 +27,6 @@ study*.json
 *.gif
 !docs/**/*.png
 !docs/**/*.gif
+
+# participants' results (sent to the study lead, never committed)
+gaze-mouse-sonuclar-*.zip

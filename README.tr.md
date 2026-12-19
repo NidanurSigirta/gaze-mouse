@@ -28,11 +28,14 @@ yazılır; **konuşma panosuyla sesli konuşulur ve yardım çağrılır**. Ek d
   "yapışkandır": bakış biraz kayınca harf değişmez. İlk harflerden sonra **kelime önerileri** çıkar
   ("mer" → *merhaba*); yazılanlar hiçbir yere kaydedilmez.
 - Menüdeki **Konuş** düğmesi konuşma panosunu açar: "Susadım", "Ağrım var", "Tuvalete gitmem lazım"
-  gibi büyük kutular, seçilince bilgisayar **sesli söyler** (Windows'un Türkçe sesi, internetsiz).
+  gibi büyük kutular, seçilince bilgisayar **sesli söyler** (Windows'un Türkçe sesi, internetsiz;
+  ses kısık olsa bile %100 sesle). Pano açıkken arkadaki video ve müzik durur, panodan çıkınca
+  devam eder.
   **Yaz, söyle** ile göz klavyesinde yazılan cümle seslendirilir. Aile, kişinin kendi cümlelerini
   profil klasöründeki `phrases.txt` dosyasına (her satıra bir cümle) yazabilir.
-- **YARDIM** düğmesi kırmızı bir ekran açar, yüksek sesli uyarı çalar ve "Yardım istiyorum" der;
-  ses kapalıysa açılır. Kendiliğinden kapanmaz, sadece **Durdur** seçilince susar.
+- **YARDIM** düğmesi kırmızı bir ekran açar, bilinen iki tonlu **ambulans sesi** çalar ve "Yardım istiyorum" der; çalan
+  video ya da müzik duraklatılır, diğer programların sesi kısılır, ses %100'e çıkar. Kendiliğinden
+  kapanmaz, sadece **Durdur** seçilince susar; sonra her şey (müzik dahil) eski haline döner.
 - Menü açıkken kaybolan bir düğmeye (reklamın *Atla* düğmesi gibi) **tıklanmaz**.
 - Her seçim kalibrasyonu biraz düzeltir (**kendini düzelten kalibrasyon**).
 - Kalibrasyon modele baş hareketini de öğretir; oturuşun değişirse menüde 15 sn'lik yeniden ayar düğmesi (Ayarla) çıkar.
@@ -49,14 +52,17 @@ yazılır; **konuşma panosuyla sesli konuşulur ve yardım çağrılır**. Ek d
 
 ## Kurulum ve kullanım
 
-Windows 10/11, [Python 3.10-3.12](https://www.python.org/downloads/) ve bir web kamerası gerekir.
+**En kolayı, Python gerekmez:** [son sürüm](https://github.com/NidanurSigirta/gaze-mouse/releases/latest)
+sayfasından `GazeMouse-<sürüm>-windows.zip` dosyasını indirin, ayıklayın ve **`GazeMouse.exe`**'ye
+çift tıklayın. İlk seferde noktalara 2 kez baktırır (~2'şer dk), sonra doğrudan başlar. İçindeki
+`OKU-BENI.txt` her şeyi anlatır. Windows "imzasız program" uyarısı verirse: *Ek bilgi* → *Yine de çalıştır*.
 
-**En kolayı:** projeyi indirin ([ZIP](https://github.com/NidanurSigirta/gaze-mouse/archive/refs/heads/master.zip)),
+**Kaynak koddan** (Windows 10/11, [Python 3.10-3.12](https://www.python.org/downloads/), web kamerası):
+projeyi indirin ([ZIP](https://github.com/NidanurSigirta/gaze-mouse/archive/refs/heads/master.zip)),
 sonra çift tıklayın:
 
 1. **`install.bat`** - bir kez; her şeyi kurar, isterseniz masaüstüne kısayol koyar.
-2. **`start.bat`** - her seferinde. İlk seferde noktalara 2 kez baktırır (~2'şer dk) ve kişisel
-   modeli eğitir; sonra doğrudan başlar. F8 duraklat, F9 kapat.
+2. **`start.bat`** - her seferinde; `GazeMouse.exe` ile aynı işi yapar. F8 duraklat, F9 kapat.
 
 **Komut satırından:**
 

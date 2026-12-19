@@ -55,6 +55,72 @@ def test_run_without_a_model_points_to_setup(data_dir, capsys):
     assert "gaze-mouse setup" in capsys.readouterr().out
 
 
+def test_export_and_import_results(data_dir, tmp_path, capsys):
+    """A participant's sessions travel as one zip and land in the study lead's profile."""
+    src = paths.profile_dir(create=True)
+    (src / "session_20270101_100000.npz").write_bytes(b"numbers")
+    (src / "calib_20270101_090000.npz").write_bytes(b"not exported")
+    assert cli.main(["export", "--out", str(tmp_path)]) == 0
+    (zip_file,) = tmp_path.glob("gaze-mouse-sonuclar-*.zip")
+    assert cli.main(["import", str(zip_file), "--profile", "p07"]) == 0
+    assert [f.name for f in paths.session_files("p07")] == ["session_20270101_100000.npz"]
+    assert paths.calibration_files("p07") == []
+
+
+def test_import_ignores_paths_inside_the_zip(data_dir, tmp_path):
+    import zipfile
+
+    z = tmp_path / "evil.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("../session_x.npz", b"x")
+        f.writestr("notes.txt", b"x")
+    assert cli.main(["import", str(z), "--profile", "p08"]) == 1
+    assert not (data_dir / "profiles" / "session_x.npz").exists()
+
+
+def test_export_without_sessions(data_dir, tmp_path):
+    assert cli.main(["export", "--profile", "nobody", "--out", str(tmp_path)]) == 1
+
+
+def test_start_sets_up_runs_and_exports(data_dir, rng, monkeypatch, tmp_path):
+    steps = []
+
+    def fake_record(profile, lang):
+        calibration_recording(paths.profile_dir(profile, create=True) / f"calib_2027010{len(steps)}.npz", rng)
+        steps.append("calibrate")
+        return True
+
+    class FakeApp:
+        def __init__(self, profile, cfg, show_gaze=False):
+            self.profile = profile
+
+        def run(self):
+            steps.append("run")
+            (paths.profile_dir(self.profile) / "session_20270101_120000.npz").write_bytes(b"x")
+
+    monkeypatch.setattr("gaze_mouse.collect.record", fake_record)
+    monkeypatch.setattr("gaze_mouse.interaction.app.App", FakeApp)
+    assert cli.main(["start", "--profile", "p09"]) == 0
+    assert steps == ["calibrate", "calibrate", "run"]
+    assert list(data_dir.parent.glob("gaze-mouse-sonuclar-*.zip"))
+    assert cli.main(["start", "--profile", "p09"]) == 0  # second time: no setup
+    assert steps[-1] == "run" and steps.count("calibrate") == 2
+
+
+def test_packaged_program_keeps_data_next_to_the_exe(monkeypatch, tmp_path):
+    monkeypatch.delenv("GAZE_MOUSE_DATA", raising=False)
+    monkeypatch.setattr("sys.frozen", True, raising=False)
+    monkeypatch.setattr("sys.executable", str(tmp_path / "GazeMouse.exe"))
+    assert paths.data_root() == tmp_path / "data"
+
+
+def test_selftest_loads_every_part(capsys):
+    code = cli.main(["selftest"])
+    out = capsys.readouterr().out
+    assert "mediapipe face mesh" in out
+    assert code == 0, out
+
+
 def test_invalid_profile_is_an_error_not_a_crash(data_dir, capsys):
     assert cli.main(["train", "--profile", "../escape"]) == 2
 

@@ -41,8 +41,8 @@ need **without extra hardware and at no cost**, and measures honestly how far th
 | **Zoom by size** | on pages of cards (videos, shop products) nothing is magnified; around small things (buttons, links, player controls) the screen is magnified 1.6x |
 | **Taskbar** | look at the taskbar: apps become big tiles, with Volume +/- and Mute; the system tray is never offered |
 | **Eye keyboard** | opens when a search box is selected; large Turkish / English keys, 1.3 s per key; the key you are looking at is "sticky", so small gaze drift does not change it; **word suggestions** complete a word after its first letters |
-| **Talk board** | *Talk* in the menu: big phrase tiles ("I'm thirsty", "I'm in pain", ...) spoken out loud with the Windows voice; *Type, speak* says a typed sentence; a family can put the person's own phrases in `phrases.txt` in the profile folder |
-| **Help alarm** | a loud repeating signal and "I need help" spoken, on a red screen that never closes by itself; the computer is unmuted for it |
+| **Talk board** | *Talk* in the menu: big phrase tiles ("I'm thirsty", "I'm in pain", ...) spoken out loud with the Windows voice, at full volume whatever the volume setting, with videos and music paused while the board is open; *Type, speak* says a typed sentence; a family can put the person's own phrases in `phrases.txt` in the profile folder |
+| **Help alarm** | the two-tone ambulance call and "I need help" spoken, on a red screen that never closes by itself; a playing video or song is paused, other programs are muted and the volume goes to 100 % until *Stop*, then everything is put back |
 | **Safe clicks** | a button that disappeared while the menu was open (an ad's *Skip*) is not clicked |
 | **Self-correcting** | every selection nudges the calibration towards where you really look |
 | **Follows your posture** | calibration teaches the model head movement; if you sit differently, the menu offers a 15 s recalibration |
@@ -136,14 +136,18 @@ for example "constantly closing my eyes is exhausting" led to dwell selection, a
 
 ## Quick start
 
-Requires Windows 10/11, [Python 3.10-3.12](https://www.python.org/downloads/) and a webcam.
+**Easiest - no Python needed:** download `GazeMouse-<version>-windows.zip` from the
+[latest release](https://github.com/NidanurSigirta/gaze-mouse/releases/latest), unzip it and
+double-click **`GazeMouse.exe`**. The first time it asks you to look at dots twice (~2 min each);
+after that it starts directly. `OKU-BENI.txt` inside explains everything in Turkish. Windows may
+warn that the program is not signed: *More info* → *Run anyway*.
 
-**Easiest:** download the project ([ZIP](https://github.com/NidanurSigirta/gaze-mouse/archive/refs/heads/master.zip)
+**From source** (Windows 10/11, [Python 3.10-3.12](https://www.python.org/downloads/), a webcam):
+download the project ([ZIP](https://github.com/NidanurSigirta/gaze-mouse/archive/refs/heads/master.zip)
 or `git clone`), then double-click
 
 1. **`install.bat`** - once; installs everything into a private `.venv` and offers a desktop shortcut.
-2. **`start.bat`** - every time. The first time it asks you to look at dots twice (~2 min each)
-   and trains your personal model; after that it starts directly. F8 pause, F9 quit.
+2. **`start.bat`** - every time: the same as `GazeMouse.exe`. F8 pause, F9 quit.
 
 **From the command line:**
 
@@ -177,13 +181,21 @@ rows cut off by the taskbar) and synthetic face landmarks. A simulated user with
 noise drives the whole interaction - open the menu, select the search box, type, search - through
 fake desktop and display objects. CI runs lint and the tests on Python 3.10-3.12 for every push.
 
+**Releases are automatic:** pushing a version tag (`git tag v1.0.0 && git push origin v1.0.0`)
+runs the tests, builds `GazeMouse.exe` with PyInstaller
+([recipe](packaging/GazeMouse.spec)), runs `GazeMouse.exe selftest` - which loads MediaPipe,
+the model, the menus, UI Automation and the voice without a camera - and publishes the zip on
+the Releases page ([workflow](.github/workflows/release.yml)). The self-test exists because the
+first build crashed on a module MediaPipe loads only when the camera starts.
+
 ```
 src/gaze_mouse/
   tracking/      camera, features, blink detection, filters, session correction, model
   targets/       UI Automation, card detection in screenshots, menu layout decisions
   ui/            block menu, eye keyboard, word suggestions, talk board, calibration screens
   interaction/   dwell selection, controller (pure logic), desktop adapters, speech, live app
-  cli.py         gaze-mouse setup | calibrate | train | run | report | profiles
+  cli.py         gaze-mouse start | setup | calibrate | train | run | export | import | report | selftest
+packaging/       PyInstaller recipe for GazeMouse.exe
 experiments/     numbered experiments behind every number above
 tests/           unit and end-to-end tests with synthetic data
 docs/            design history, user-study protocol, demo guide, figures
@@ -223,6 +235,7 @@ docs/            design history, user-study protocol, demo guide, figures
 - [x] Talk board (spoken phrases, type and speak) and a help alarm
 - [ ] Measure typing speed with suggestions; frequent letters in the centre
 - [x] Double-click install and start (`install.bat`, `start.bat`)
+- [x] `GazeMouse.exe` without Python, released automatically from a version tag
 
 ## License
 
