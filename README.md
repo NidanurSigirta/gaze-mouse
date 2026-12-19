@@ -1,151 +1,196 @@
 # Gaze Mouse
 
-**Sadece sıradan bir web kamerasıyla göz hareketleriyle bilgisayar kontrolü.**
-Felç, ALS, omurilik yaralanması gibi nedenlerle ellerini kullanamayan kişiler için
-ücretsiz ve açık kaynak bir erişilebilirlik aracı.
+[![CI](https://github.com/NidanurSigirta/gaze-mouse/actions/workflows/ci.yml/badge.svg)](https://github.com/NidanurSigirta/gaze-mouse/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
+![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-> Durum: 🧪 Çalışan prototip. Canlı testte **YouTube'u açmak, video aramak (gözle yazarak) ve oynatmak
-> sadece gözle** yapıldı. Tek kullanıcıyla test edildi.
+**Hands-free computer control with an ordinary webcam.**
+A free, open-source accessibility tool for people who cannot use their hands
+(paralysis, ALS, spinal cord injury): move the cursor with your eyes, select by looking,
+and type with an eye keyboard. No extra hardware.
 
-## Ne yapabiliyor?
-- **İmleç** bakılan yere gelir (sakinleştirilmiş, okurken titremez).
-- Gözü **~0,6 sn kapalı tutmak** bir **blok menüsü** açar: ekranın kendisi gösterilir, tıklanabilir her şey
-  ayrı bir çerçeve (blok) olur. İstenen bloğa **bakıp beklemek** (2 sn, dolan halka) onu seçer: göz kırpmak gerekmez.
-- **Büyük hedefler** (video kartları) normal boyutta, **küçük hedefler** (düğmeler, yorumlar, oynatıcı ayarları,
-  Google önerileri) bakılan bölge 1,6 kat **büyütülerek** gösterilir.
-- Sağda hep aynı yerde 4 büyük düğme: **Yukarı / Aşağı** kaydır, **Geri**, **Kapat**.
-- **Görev çubuğuna** bakınca uygulama düğmeleri (Chrome, YouTube…) gelir; sistem tepsisi (ağ, ses) asla gelmez.
-- Bir **arama kutusu** seçilince **göz klavyesi** açılır: büyük tuşlu Türkçe Q düzeni, tuşa 1,3 sn bakınca harf yazılır.
-- **Kendini düzelten kalibrasyon:** her seçimde bakış ile seçilen düğme arasındaki sistematik kayma biraz düzeltilir.
+🇹🇷 [Türkçe README](README.tr.md)
 
-## Neden?
-Göz takibiyle bilgisayar kullanmayı sağlayan hazır cihazlar pahalı ve her yerde bulunmuyor.
-Bu proje, neredeyse her dizüstü bilgisayarda bulunan web kamerasıyla aynı ihtiyaca
-**ek donanım ve ücret olmadan** cevap vermeyi hedefliyor.
+> **Status:** working prototype. In a live test, YouTube was opened, a video was searched for
+> by typing with the eyes, and played - **with the eyes only**. Tested with one user so far;
+> a multi-user study is in progress ([protocol](docs/USER_STUDY.md)).
 
-## İlk sonuçlar
+<!-- Demo: docs/demo.gif (recorded without the camera image, see docs/DEMO.md) -->
 
-Sıradan bir dizüstü web kamerasıyla (720p, 30 FPS), 15,6" ekranda, modelin **eğitimde hiç görmediği**
-12 rastgele test noktasında:
+## Why?
 
-| Ölçüm | Sonuç |
+Commercial eye trackers that let people use a computer with their eyes are expensive and not
+available everywhere. Almost every laptop has a webcam. This project tries to meet the same
+need **without extra hardware and at no cost**, and measures honestly how far that gets.
+
+## What it does
+
+| | |
 |---|---|
-| Medyan bakış hatası | **1,47 cm** (ekran genişliğinin ~%4'ü) |
-| Hataların %90'ı | 2,09 cm'nin altında |
-| Yatay / dikey medyan hata | 0,83 cm / 1,09 cm |
-| Çift kırpma algılama | 3/3 yakalandı, 0 yanlış alarm |
-| Yüz takibi | 2887 karenin hepsinde, 30 FPS |
+| **Cursor** | follows your gaze; a fixation lock keeps it still while you read |
+| **Menu** | close your eyes for ~0.6 s: the screen itself is shown with every clickable thing as a framed block |
+| **Select** | look at a block and wait 2 s (a ring fills). No blinking needed |
+| **Zoom by size** | big targets (video cards) stay as they are; around small ones (buttons, links, player controls) the screen is magnified 1.6x |
+| **Taskbar** | look at the taskbar to switch apps; the system tray is never offered |
+| **Eye keyboard** | opens when a search box is selected; large Turkish / English keys, 1.3 s per key |
+| **Self-correcting** | every selection nudges the calibration towards where you really look |
+| **Follows your posture** | calibration teaches the model head movement; if you sit differently, the menu offers a 15 s recalibration |
 
-![Test noktalarında tahminler](docs/exp03_test_predictions.png)
+## Results
 
-*Yeşil: bakılan hedef, mavi: modelin tahminleri (son 10 karenin ortalaması).*
+All numbers come from the experiments in [`experiments/`](experiments) and from logged live
+sessions (gaze numbers and event timings only).
 
-Karşılaştırılan modeller (medyan hata, cm):
+**Gaze accuracy** - ordinary laptop webcam (720p, 30 fps), 15.6" screen, on 12 test dots the model
+never trained on:
 
-| Eğitim verisi | Doğrusal Ridge | Polinom Ridge (2. derece) | Kernel Ridge (RBF) |
+| Measure | Result |
+|---|---|
+| Median gaze error | **1.47 cm** (~4 % of the screen width) |
+| 90 % of errors below | 2.09 cm |
+| Horizontal / vertical median error | 0.83 cm / 1.09 cm |
+| Double-blink detection | 3/3 caught, 0 false alarms |
+
+![Predictions on unseen test dots](docs/exp03_test_predictions.png)
+
+*Green: the dot looked at; blue: model predictions (mean of the last 10 frames).*
+
+Models compared (median error, cm). With little data, complex models overfit:
+
+| Training data | Linear ridge | Polynomial ridge (2nd degree) | Kernel ridge (RBF) |
 |---|---|---|---|
-| Sadece 20 noktalı ızgara | 1,89 | 4,23 | 4,14 |
-| Izgara + hareketli nokta takibi | **1,47** | 1,96 | 1,50 |
+| 20-dot grid only | 1.89 | 4.23 | 4.14 |
+| Grid + following a moving dot | **1.47** | 1.96 | 1.50 |
 
-**Çıkarımlar:** Hareketli noktayı takip ettirerek toplanan veri, her modeli iyileştiriyor.
-Az veriyle karmaşık modeller ezberliyor (aşırı öğrenme); basit doğrusal model en sağlamı.
+**A new day, a new sitting position** - leave-one-session-out over 4 recordings
+([experiment 07](experiments/07_train_multi_session.py)):
 
-**Sınırlar (dürüst not):** Bu sonuçlar tek kişi ve tek oturumdan. Kalibrasyondan sonra baş pozisyonu
-değiştiğinde veya zaman geçtikçe doğruluğun ne kadar düştüğü henüz ölçülmedi. Sıradaki deneyler bunun için.
-
-## Canlı testlerden çıkanlar
-Her canlı test oturumu (sadece sayılar: bakış koordinatları ve menü olayları) kaydedildi ve
-kullanıcı geri bildirimiyle birlikte bir sonraki tasarımı belirledi. Kod yorumlarında her kararın
-hangi testten çıktığı yazılıdır.
-
-| Sorun (kullanıcının sözleriyle) | Çözüm |
+| | Median error (mean of 4 sessions) |
 |---|---|
-| "Sürekli göz kırpmak aşırı yoruyor" | Seçim için kırpma yerine **bakıp bekleme** |
-| "Okuyamadan seçiliyor, mouse çok hızlı kıpırdıyor" | 2 sn bekleme + 1,5 sn okuma payı, sakinleştirilmiş imleç |
-| "Benden bağımsız açılmasın" | Kaydırma tek seferlik, menü asla kendiliğinden açılmaz |
-| "Görselsiz saçma yazılar, karışık" | Video kartları **ekran görüntüsünden** bulunur (erişilebilirlik ağacı küçük resimleri vermiyor) |
-| "Her şeyi blok blok alıp seçsin" | Menü = sayfanın kendisi, her tıklanabilir şey ayrı çerçeve |
-| "Küçük şeylerde büyüsün, videolar küçülmesin" | Büyütme kararı **bakılan hedefin boyutuna** göre |
-| "Google'a geçemiyorum" | Görev çubuğu uygulama düğmeleri (sistem tepsisi hariç) |
-| "Arama kutusunu seçiyorum ama yazamıyorum" | Göz klavyesi |
+| Model trained on the same session (upper bound) | 1.58 cm |
+| Model from other sessions, no correction | 7.64 cm |
+| **+ 9-dot calibration at session start (15 s)** | **2.23 cm** |
 
-Son canlı test (7,3 dk): YouTube görev çubuğundan açıldı → arama kutusu → klavyeyle yazıldı → Ara →
-sonuçtan video açıldı → tam ekran; ardından Google'da iki arama yapıldı.
+This is why every session starts with 9 dots: head position shifts *and* scales the predictions,
+and a regularised affine correction fixes both.
 
-| Ölçüm (son testler) | Sonuç |
-|---|---|
-| Oturum kalibrasyonu (9 nokta, düzeltilmiş medyan hata) | 1,1 – 2,9 cm (gün ve oturuşa göre değişiyor) |
-| Menüde bir seçim | medyan 5–6,5 sn |
-| Klavyede bir harf | medyan 3,3 sn; her 3–4 harfte bir düzeltme (Sil) |
-| Menü açılışı (ekran görüntüsü + kart bulma + erişilebilirlik ağacı) | ~0,4–0,6 sn |
-| Ekrandan video kartı bulma | ~80 ms; test görüntülerinde ana sayfa 6/6, izleme sayfası yan listesi 4/4, kanal rafı 12/12 |
+**Live use** - last 6 sessions, 42 minutes (`gaze-mouse report`):
 
-## Nasıl çalışır?
-1. **MediaPipe Face Mesh** her karede yüzde 478 nokta bulur (göz bebekleri dahil).
-2. [`gaze_mouse/features.py`](gaze_mouse/features.py) bu noktalardan 16 özellik çıkarır:
-   göz bebeğinin göz köşelerine ve kapaklarına göre konumu, göz açıklığı, başın konumu ve dönüş açıları.
-3. Kullanıcı ekranda noktalara bakarak ~1,5 dakikalık bir **kalibrasyon** yapar.
-4. Bu veriyle kişiye özel bir **regresyon modeli** (scikit-learn) eğitilir: özellikler → ekran koordinatı.
-5. Göz açıklığı (EAR) eşiklerle izlenerek kırpma ve uzun kapatma algılanır.
-6. Her oturum başında **9 noktalık kısa kalibrasyon** modeli o günkü oturuşa uyarlar
-   (hata 3 cm'yi geçerse bir kez tekrarlanır, bozuk ölçülen noktalar atılır).
-7. Menü açılınca:
-   - Tıklanabilir öğeler **Windows UI Automation** ile bulunur
-     ([`targets.py`](gaze_mouse/targets.py)); ekranda gerçekten görünmeyenler elenir.
-   - Video kartları ekran görüntüsünden **OpenCV** ile bulunur ([`vision.py`](gaze_mouse/vision.py)):
-     zemin rengi → içerik maskesi → 16:9 / 9:16 dikdörtgenler → ızgaraya hizalama → başlık bloğu.
-   - Menü ([`menu.py`](gaze_mouse/menu.py)) ve klavye ([`keyboard.py`](gaze_mouse/keyboard.py)) Pillow ile çizilir.
+| Calibration error | Selections | Time per selection | Menus closed by timeout | Time per letter | Deletes per letter |
+|---|---|---|---|---|---|
+| 2.04 cm | 116 | 6.1 s | 4 % | 3.4 s | 0.30 |
 
-## Yol haritası
-- [x] Yüz ve göz bebeği takibi (MediaPipe Face Mesh, iris noktaları)
-- [x] Ekranda noktalara bakarak **kişiye özel kalibrasyon**
-- [x] Bakış tahmin modeli ve **cm cinsinden ölçülmüş doğruluk**
-- [x] Çok oturumlu model + oturum başı 9 noktalık düzeltme
-- [x] Canlı imleç kontrolü, bakıp bekleyerek seçim
-- [x] Blok menüsü, ekrandan video kartı bulma, boyuta göre büyütme
-- [x] Görev çubuğundan uygulama değiştirme
-- [x] Göz klavyesi
-- [ ] Daha hızlı yazma (kelime tahmini, sık harfler ortada)
-- [ ] Farklı kullanıcılar ve ışık koşullarıyla test
-- [ ] Kurulum kolaylığı (tek tıkla başlatma)
+Why so much effort on the interface? [Experiment 06](experiments/06_snap_simulation.py) simulated
+clicking real page targets with the measured gaze error: **direct clicking hits the right target
+only 8 % of the time**, snapping to the nearest target 23 %, zooming 54 %. Hence the block menu.
 
-## Kurulum
+## How it works
+
+```mermaid
+flowchart LR
+    A[Webcam] --> B[MediaPipe Face Mesh<br/>478 landmarks]
+    B --> C[16 eye + head features]
+    C --> D[Personal ridge model]
+    D --> E[9-dot session correction]
+    E --> F[Fixation stabiliser]
+    F --> G((Cursor))
+    B --> H[Blink detector] -->|long closure| I[Block menu]
+    S[Screenshot] --> J[Video cards<br/>OpenCV]
+    U[Windows UI Automation] --> K[Clickable elements]
+    J --> I
+    K --> I
+    I -->|dwell| L[Click / scroll / back / eye keyboard]
+```
+
+1. **MediaPipe Face Mesh** finds 478 face points per frame, irises included.
+2. [`tracking/features.py`](src/gaze_mouse/tracking/features.py) turns them into 16 features: iris position
+   relative to the eye corners and lids, eye openness, head position and rotation.
+3. A personal **ridge regression** maps the features to a screen point; a 9-dot affine
+   correction adapts it to the day's sitting position.
+4. When the menu opens, clickable elements come from **Windows UI Automation**
+   ([`targets/uia.py`](src/gaze_mouse/targets/uia.py)); YouTube thumbnails are not in that tree,
+   so video cards are found **in the screenshot** with OpenCV
+   ([`targets/vision.py`](src/gaze_mouse/targets/vision.py)).
+5. [`targets/layout.py`](src/gaze_mouse/targets/layout.py) decides what the menu shows and whether
+   to magnify; [`interaction/dwell.py`](src/gaze_mouse/interaction/dwell.py) implements dwell selection.
+
+**Designed with its user.** Every interaction rule came out of a live test and the user's feedback -
+for example "constantly closing my eyes is exhausting" led to dwell selection, and
+"I select the search box but can't type" led to the eye keyboard. The full history is in
+[docs/DESIGN.md](docs/DESIGN.md).
+
+## Quick start
+
+Requires Windows 10/11, Python 3.10-3.12 and a webcam.
+
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/NidanurSigirta/gaze-mouse.git
+cd gaze-mouse
+python -m venv .venv && .venv\Scripts\activate
+pip install -e .
+
+gaze-mouse calibrate        # ~2 min of looking at dots; do it 2-3 times on different sittings
+gaze-mouse train            # trains your personal gaze model
+gaze-mouse run              # 15 s of dots, then use it. F8 pause, F9 quit
 ```
 
-## Kullanım
+Several people on one computer: add `--profile NAME` to each command - everyone gets their own
+model. `--lang en` switches the on-screen text to English. `gaze-mouse report` prints an
+anonymous summary of all sessions.
+
+## Development
+
 ```bash
-python experiments/02_collect_calibration.py   # ilk kez: ~1,5 dk kalibrasyon verisi (birkaç oturum önerilir)
-python experiments/07_train_multi_session.py   # tüm kalibrasyon oturumlarından modeli eğit
-python -m gaze_mouse                           # çalıştır: önce 9 noktaya bak, sonra kullan
-```
-F8: duraklat / devam, F9: kapat.
-
-## Deneyler
-```bash
-python experiments/01_face_iris_test.py        # yüz/göz bebeği yapılabilirlik testi
-python experiments/03_train_evaluate.py        # modelleri karşılaştır, hatayı cm olarak ölç
-python experiments/04_cursor_stability.py      # imleç sabitleme ayarları
-python experiments/05_ui_targets.py            # ekrandaki tıklanabilir öğeler (UI Automation)
-python experiments/06_snap_simulation.py       # hedefe yapıştırma simülasyonu
-python experiments/07_train_multi_session.py   # oturumlar arası doğruluk (bir oturumu dışarıda bırak)
+pip install -e ".[dev]"
+pre-commit install          # ruff lint + format before every commit
+pytest --cov                # 152 tests, ~40 s, no camera or screen needed
 ```
 
-## Yapı
+The tests run on synthetic data: pages drawn like YouTube (grids, Shorts, a watch-page sidebar,
+rows cut off by the taskbar) and synthetic face landmarks. A simulated user with realistic gaze
+noise drives the whole interaction - open the menu, select the search box, type, search - through
+fake desktop and display objects. CI runs lint and the tests on Python 3.10-3.12 for every push.
+
 ```
-gaze_mouse/    Paket: özellikler, kalibrasyon, imleç, menü, klavye, ekrandan kart bulma
-experiments/   Numaralı deneyler (her biri tek başına çalışır)
-docs/          Sonuç görselleri
-data/          Toplanan kalibrasyon verileri ve modeller (git'e eklenmez)
+src/gaze_mouse/
+  tracking/      camera, features, blink detection, filters, session correction, model
+  targets/       UI Automation, card detection in screenshots, menu layout decisions
+  ui/            block menu, eye keyboard, calibration screens, demo gaze ring
+  interaction/   dwell selection, controller (pure logic), desktop adapters, live app
+  cli.py         gaze-mouse calibrate | train | run | report | profiles
+experiments/     numbered experiments behind every number above
+tests/           unit and end-to-end tests with synthetic data
+docs/            design history, user-study protocol, demo guide, figures
 ```
 
-## Gizlilik
-Program kamera görüntülerini **kaydetmez**. Sadece yüz üzerindeki nokta koordinatlarını
-(sayıları) yerel diske yazar. Hiçbir veri internete gönderilmez.
-- Menü için alınan **ekran görüntüleri sadece bellekte** tutulur, diske yazılmaz.
-- Ekrandaki öğelerin adları ve **göz klavyesiyle yazılan metin kayda geçmez**;
-  oturum kaydında sadece olay türleri ve süreler bulunur.
+## Privacy
 
-## Uyarı
-Bu bir araştırma prototipidir, tıbbi bir cihaz değildir.
+- **Camera images are never saved or shown.** Only face landmark coordinates are kept.
+- Screenshots taken for the menu stay **in memory only**.
+- **Typed text and the names of on-screen elements are never logged**; session logs contain gaze
+  numbers, event kinds and timings. A test checks this.
+- Nothing is sent over the network.
+
+## Limitations
+
+- Tested with one user so far; accuracy varies with lighting, glasses and sitting position
+  (session calibration 1.1-2.9 cm across days).
+- Windows only (UI Automation, Win32).
+- Typing is slow (~3.4 s per letter); word prediction is the next step.
+- This is a research prototype, **not a medical device**.
+
+## Roadmap
+
+- [x] Face and iris tracking, personal calibration, accuracy measured in cm
+- [x] Multi-session model + 9-dot session correction
+- [x] Dwell selection, block menu, card detection, zoom by target size, taskbar
+- [x] Eye keyboard
+- [x] Tests, CI, profiles for several users, anonymous reports
+- [ ] User study with several participants
+- [ ] Faster typing: word prediction, frequent letters in the centre
+- [ ] One-click installer
+
+## License
+
+[MIT](LICENSE)

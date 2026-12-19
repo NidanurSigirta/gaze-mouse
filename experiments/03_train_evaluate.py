@@ -1,48 +1,48 @@
 """
-Deney 03 - Bakis modeli egitimi ve dogruluk olcumu
-=================================================
-02 ile toplanan veriden bakis modelini egitir ve modelin HIC GORMEDIGI
-test noktalarinda hatayi santimetre olarak olcer. Ayrica cift kirpma
-algilamasini etiketli kirpma bolumunde degerlendirir.
+Experiment 03 - Gaze model comparison and accuracy in centimetres
+=================================================================
+Trains three model families on one calibration recording and measures the error on the
+test dots the models NEVER saw, in cm. Also evaluates double-blink detection on the
+labelled blink phase.
 
-Kullanim:  python experiments/03_train_evaluate.py [data/calib_xxx.npz]
-Cikti:     konsolda sonuc tablosu
-           docs/exp03_test_predictions.png  (tahmin gorseli)
-           data/gaze_model.joblib           (en iyi model)
+Result on the first recording (README): linear ridge, trained on grid + pursuit, 1.47 cm
+median error. Polynomial and kernel models overfit the small data set.
+
+Note: this experiment does not save a model. The live model is trained on all recordings
+with ``gaze-mouse train``.
+
+Usage:  python experiments/03_train_evaluate.py [path/to/calib_xxx.npz]
+Output: console table, docs/exp03_test_predictions.png
 """
-import glob
-import os
+
 import sys
+from pathlib import Path
 
 import cv2
-import joblib
 import numpy as np
 from sklearn.kernel_ridge import KernelRidge
 from sklearn.linear_model import RidgeCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import PolynomialFeatures, StandardScaler
 
-ROOT = os.path.join(os.path.dirname(__file__), "..")
-sys.path.insert(0, ROOT)
-from gaze_mouse import features  # noqa: E402
+from gaze_mouse import paths
+from gaze_mouse.tracking import features
 
-PURSUIT_LAG_FRAMES = 3   # goz, hareketli noktayi ~0.1 sn geriden takip eder
-SMOOTH_FRAMES = 10       # canli kullanimdaki gibi son ~0.33 sn ortalamasi
-
-
-def load(path):
-    d = np.load(path)
-    w, h = int(d["frame_w"]), int(d["frame_h"])
-    X = np.stack([features.extract(lm, w, h) for lm in d["lm"]])
-    return d, X
+ROOT = Path(__file__).resolve().parents[1]
+PURSUIT_LAG_FRAMES = 3  # the eye follows a moving dot ~0.1 s behind
+SMOOTH_FRAMES = 10  # like live use: mean of the last ~0.33 s
 
 
 def models():
     alphas = np.logspace(-4, 2, 13)
     return {
-        "Ridge (dogrusal)": make_pipeline(StandardScaler(), RidgeCV(alphas=alphas)),
-        "Ridge (2. derece polinom)": make_pipeline(StandardScaler(), PolynomialFeatures(2), RidgeCV(alphas=alphas)),
-        "Kernel Ridge (RBF)": make_pipeline(StandardScaler(), KernelRidge(kernel="rbf", alpha=0.05, gamma=0.03)),
+        "Ridge (linear)": make_pipeline(StandardScaler(), RidgeCV(alphas=alphas)),
+        "Ridge (2nd-degree polynomial)": make_pipeline(
+            StandardScaler(), PolynomialFeatures(2), RidgeCV(alphas=alphas)
+        ),
+        "Kernel ridge (RBF)": make_pipeline(
+            StandardScaler(), KernelRidge(kernel="rbf", alpha=0.05, gamma=0.03)
+        ),
     }
 
 
@@ -51,14 +51,14 @@ def smooth_per_point(pred, groups, n):
     for g in np.unique(groups):
         idx = np.where(groups == g)[0]
         for j, i in enumerate(idx):
-            out[i] = pred[idx[max(0, j - n + 1):j + 1]].mean(axis=0)
+            out[i] = pred[idx[max(0, j - n + 1) : j + 1]].mean(axis=0)
     return out
 
 
 def detect_blinks(t, ear, open_level):
-    """Histerezisli kirpma algilama: (baslangic, bitis) zamanlari."""
+    """Hysteresis blink detection: (start, end) times."""
     blinks, closed, start = [], False, 0.0
-    for ti, e in zip(t, ear):
+    for ti, e in zip(t, ear, strict=True):
         if not closed and e < 0.6 * open_level:
             closed, start = True, ti
         elif closed and e > 0.8 * open_level:
@@ -72,40 +72,42 @@ def double_blinks(blinks, max_gap=0.7):
     out, i = [], 0
     while i < len(blinks) - 1:
         if blinks[i + 1][0] - blinks[i][1] <= max_gap:
-            out.append(blinks[i][0]); i += 2
+            out.append(blinks[i][0])
+            i += 2
         else:
             i += 1
     return out
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else sorted(glob.glob(os.path.join(ROOT, "data", "calib_*.npz")))[-1]
-    print("Veri:", os.path.abspath(path))
-    d, X = load(path)
+    path = sys.argv[1] if len(sys.argv) > 1 else paths.calibration_files()[0]
+    print("Data:", path)
+    d = np.load(path)
+    w, h = int(d["frame_w"]), int(d["frame_h"])
+    X = np.stack([features.extract(lm, w, h) for lm in d["lm"]])
     phase, settled = d["phase"], d["settled"]
     Y = np.stack([d["tx"], d["ty"]], axis=1)
     sw, sh = d["screen_px"]
     mm_w, mm_h = d["screen_mm"]
     cm_per_px = (mm_w / 10) / sw if mm_w else 1 / 37.8
-    ear = (X[:, features.FEATURE_NAMES.index("r_ear")] + X[:, features.FEATURE_NAMES.index("l_ear")]) / 2
+    ear = (X[:, features.EAR_INDEX[0]] + X[:, features.EAR_INDEX[1]]) / 2
     open_level = np.median(ear[(phase == "grid") & settled])
     eyes_open = ear > 0.75 * open_level
 
-    # Takip bolumunde hedefi gecikme kadar kaydir
-    Yp = Y.copy()
+    Yp = Y.copy()  # shift the pursuit targets by the eye's lag
     pur = np.where(phase == "pursuit")[0]
     Yp[pur[PURSUIT_LAG_FRAMES:]] = Y[pur[:-PURSUIT_LAG_FRAMES]]
-
     grid = (phase == "grid") & settled & eyes_open
-    pursuit = np.zeros(len(phase), bool); pursuit[pur[PURSUIT_LAG_FRAMES:]] = True
+    pursuit = np.zeros(len(phase), bool)
+    pursuit[pur[PURSUIT_LAG_FRAMES:]] = True
     pursuit &= eyes_open
     test = (phase == "test") & settled & eyes_open
-    print(f"Kare sayisi: toplam {len(X)}, izgara {grid.sum()}, takip {pursuit.sum()}, test {test.sum()}")
-    print(f"Ekran: {sw}x{sh} px, {mm_w / 10:.1f}x{mm_h / 10:.1f} cm  (1 cm = {1 / cm_per_px:.0f} px)\n")
+    print(f"Frames: total {len(X)}, grid {grid.sum()}, pursuit {pursuit.sum()}, test {test.sum()}")
+    print(f"Screen: {sw}x{sh} px, {mm_w / 10:.1f}x{mm_h / 10:.1f} cm  (1 cm = {1 / cm_per_px:.0f} px)\n")
 
     to_px = np.array([sw, sh])
     rows, best = [], None
-    for train_name, mask in [("izgara", grid), ("izgara+takip", grid | pursuit)]:
+    for train_name, mask in [("grid", grid), ("grid+pursuit", grid | pursuit)]:
         for mname, model in models().items():
             model.fit(X[mask], Yp[mask])
             pred = model.predict(X[test])
@@ -114,22 +116,28 @@ def main():
             err_smooth = np.linalg.norm((sm - Y[test]) * to_px, axis=1) * cm_per_px
             ex = np.abs(sm[:, 0] - Y[test][:, 0]) * sw * cm_per_px
             ey = np.abs(sm[:, 1] - Y[test][:, 1]) * sh * cm_per_px
-            rows.append((train_name, mname, np.median(err_frame), np.median(err_smooth),
-                         np.percentile(err_smooth, 90), np.median(ex), np.median(ey)))
+            rows.append(
+                (
+                    train_name,
+                    mname,
+                    np.median(err_frame),
+                    np.median(err_smooth),
+                    np.percentile(err_smooth, 90),
+                    np.median(ex),
+                    np.median(ey),
+                )
+            )
             if best is None or np.median(err_smooth) < best[0]:
-                best = (np.median(err_smooth), train_name, mname, model, sm)
+                best = (np.median(err_smooth), train_name, mname, sm)
 
-    print(f"{'egitim':14s} {'model':28s} {'kare':>6s} {'yumusak':>8s} {'%90':>6s} {'yatay':>6s} {'dikey':>6s}   (cm, medyan)")
+    header = f"{'training':14s} {'model':30s} {'frame':>6s} {'smooth':>7s} {'90%':>6s} {'x':>6s} {'y':>6s}"
+    print(f"{header}  (cm, median)")
     for r in rows:
-        print(f"{r[0]:14s} {r[1]:28s} {r[2]:6.2f} {r[3]:8.2f} {r[4]:6.2f} {r[5]:6.2f} {r[6]:6.2f}")
-    err, tname, mname, model, sm = best
-    print(f"\nEN IYI: {mname} / {tname}  ->  medyan hata {err:.2f} cm")
+        print(f"{r[0]:14s} {r[1]:30s} {r[2]:6.2f} {r[3]:7.2f} {r[4]:6.2f} {r[5]:6.2f} {r[6]:6.2f}")
+    err, tname, mname, sm = best
+    print(f"\nBEST: {mname} / {tname}  ->  median error {err:.2f} cm")
 
-    # Model kaydi
-    joblib.dump({"model": model, "feature_names": features.FEATURE_NAMES, "open_level": float(open_level)},
-                os.path.join(ROOT, "data", "gaze_model.joblib"))
-
-    # Gorsel: test hedefleri ve tahminler
+    # Figure: test dots and predictions
     scale = 0.5
     img = np.full((int(sh * scale), int(sw * scale), 3), 30, np.uint8)
     pids = d["point_id"][test]
@@ -144,30 +152,37 @@ def main():
         cv2.circle(img, tuple(tgt), 7, (0, 255, 0), 2)
     r_cm = int(err / cm_per_px * scale)
     cv2.circle(img, (40, img.shape[0] - 40), r_cm, (200, 200, 200), 1)
-    cv2.putText(img, f"{err:.1f} cm", (40 + r_cm + 8, img.shape[0] - 34), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)
-    cv2.putText(img, f"yesil: hedef   mavi: tahmin   ({mname}, medyan hata {err:.1f} cm)", (10, 22),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (220, 220, 220), 1)
-    os.makedirs(os.path.join(ROOT, "docs"), exist_ok=True)
-    out_img = os.path.join(ROOT, "docs", "exp03_test_predictions.png")
-    cv2.imwrite(out_img, img)
-    print("Gorsel:", os.path.abspath(out_img))
+    cv2.putText(
+        img, f"{err:.1f} cm", (48 + r_cm, img.shape[0] - 34), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200,) * 3, 1
+    )
+    cv2.putText(
+        img,
+        f"green: target   blue: prediction   ({mname}, median error {err:.1f} cm)",
+        (10, 22),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.5,
+        (220, 220, 220),
+        1,
+    )
+    out_img = ROOT / "docs" / "exp03_test_predictions.png"
+    out_img.parent.mkdir(exist_ok=True)
+    cv2.imwrite(str(out_img), img)
+    print("Figure:", out_img)
 
-    # Cift kirpma degerlendirmesi
+    # Double-blink evaluation
     bmask = np.isin(phase, ["blink_rest", "blink_cue"])
     t = d["t"][bmask]
-    blinks = detect_blinks(t, ear[bmask], open_level)
-    dbl = double_blinks(blinks)
-    cue_windows = []
-    ph, tt = phase[bmask], t
+    dbl = double_blinks(detect_blinks(t, ear[bmask], open_level))
+    ph = phase[bmask]
+    cues = []
     for i in range(1, len(ph)):
         if ph[i] == "blink_cue" and ph[i - 1] != "blink_cue":
-            cue_windows.append([tt[i], tt[i]])
+            cues.append([t[i], t[i]])
         if ph[i] == "blink_cue":
-            cue_windows[-1][1] = tt[i]
-    hits = sum(any(a - 0.3 <= s <= b + 0.5 for s in dbl) for a, b in cue_windows)
-    false_alarms = sum(not any(a - 0.3 <= s <= b + 0.5 for a, b in cue_windows) for s in dbl)
-    print(f"\nKIRPMA: toplam {len(blinks)} kirpma, {len(dbl)} cift kirpma algilandi")
-    print(f"  'CIFT KIRP' isaretlerinden yakalanan: {hits}/{len(cue_windows)}   yanlis alarm: {false_alarms}")
+            cues[-1][1] = t[i]
+    hits = sum(any(a - 0.3 <= s <= b + 0.5 for s in dbl) for a, b in cues)
+    false_alarms = sum(not any(a - 0.3 <= s <= b + 0.5 for a, b in cues) for s in dbl)
+    print(f"\nDOUBLE BLINK: caught {hits}/{len(cues)} cues, {false_alarms} false alarm(s)")
 
 
 if __name__ == "__main__":

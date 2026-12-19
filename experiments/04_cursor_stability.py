@@ -1,28 +1,31 @@
 """
-Deney 04 - Imlec kararliligi: yumusatma filtrelerinin karsilastirmasi
-====================================================================
-Ilk canli denemede kullanici geri bildirimi: "imlec asiri titriyor, tiklayamiyorum".
-Bu deney, kayitli test bolumunu (modelin egitimde gormedigi 12 nokta) farkli
-filtrelerden gecirip olcer:
-  titreme      : goz sabitken imlecin kare basina ortalama hareketi (mm)
-  sabit        : imlecin hic kipirdamadigi karelerin orani
-  isabet       : goz sabitken imlecin hedefe medyan uzakligi (cm)
-  tepki        : yeni hedefe bakinca imlecin 3 cm yakinina gelme suresi (ms, medyan)
+Experiment 04 - Cursor stability: comparing smoothing filters
+=============================================================
+First live feedback: "the cursor shakes too much, I can't click". This experiment runs the
+recorded test phase (12 dots the model never trained on) through different filters:
 
-Kullanim: python experiments/04_cursor_stability.py [data/calib_xxx.npz]
+  jitter   : mean cursor movement per frame while the eye is still (mm)
+  still    : share of frames in which the cursor does not move at all
+  accuracy : median distance from cursor to target while the eye is still (cm)
+  response : time until the cursor is within 3 cm of a new target (ms, median)
+
+Usage: python experiments/04_cursor_stability.py [path/to/calib_xxx.npz]
+Output: console table, docs/exp04_cursor_traces.png
 """
-import glob
-import os
+
 import sys
+from itertools import pairwise
+from pathlib import Path
 
 import cv2
-import joblib
 import numpy as np
 
-ROOT = os.path.join(os.path.dirname(__file__), "..")
-sys.path.insert(0, ROOT)
-from gaze_mouse import features  # noqa: E402
-from gaze_mouse.filters import FixationStabilizer, OneEuro2D  # noqa: E402
+from gaze_mouse import paths
+from gaze_mouse.tracking import features
+from gaze_mouse.tracking import model as gaze_model
+from gaze_mouse.tracking.filters import FixationStabilizer, OneEuro2D
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class Raw:
@@ -32,34 +35,34 @@ class Raw:
 
 def filters():
     return {
-        "ham (filtresiz)": lambda: Raw(),
-        "One Euro (ilk canli surum)": lambda: OneEuro2D(min_cutoff=0.4, beta=0.005),
-        "One Euro (guclu)": lambda: OneEuro2D(min_cutoff=0.1, beta=0.002),
-        "Fiksasyon kilidi r=1.2 cm": lambda: FixationStabilizer(radius=70),
-        "Fiksasyon kilidi r=1.6 cm": lambda: FixationStabilizer(radius=90),
-        "Fiksasyon kilidi r=2.0 cm": lambda: FixationStabilizer(radius=110),
+        "raw (no filter)": Raw,
+        "One Euro (first live version)": lambda: OneEuro2D(min_cutoff=0.4, beta=0.005),
+        "One Euro (strong)": lambda: OneEuro2D(min_cutoff=0.1, beta=0.002),
+        "Fixation lock r=1.2 cm": lambda: FixationStabilizer(radius=70),
+        "Fixation lock r=1.6 cm": lambda: FixationStabilizer(radius=90),
+        "Fixation lock r=2.0 cm": lambda: FixationStabilizer(radius=110),
     }
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else sorted(glob.glob(os.path.join(ROOT, "data", "calib_*.npz")))[-1]
+    path = sys.argv[1] if len(sys.argv) > 1 else paths.calibration_files()[-1]
     d = np.load(path)
     w, h = int(d["frame_w"]), int(d["frame_h"])
-    bundle = joblib.load(os.path.join(ROOT, "data", "gaze_model.joblib"))
+    model = gaze_model.load(paths.model_path())
     sw, sh = d["screen_px"]
     px_per_cm = sw / (d["screen_mm"][0] / 10)
 
     sel = np.where(d["phase"] == "test")[0]
     X = np.stack([features.extract(d["lm"][i], w, h) for i in sel])
-    ear = (X[:, features.FEATURE_NAMES.index("r_ear")] + X[:, features.FEATURE_NAMES.index("l_ear")]) / 2
-    pred = bundle["model"].predict(X) * (sw, sh)
+    ear = (X[:, features.EAR_INDEX[0]] + X[:, features.EAR_INDEX[1]]) / 2
+    pred = model.model.predict(X) * (sw, sh)
     tgt = np.stack([d["tx"][sel], d["ty"][sel]], 1) * (sw, sh)
     t, settled, pid = d["t"][sel], d["settled"][sel], d["point_id"][sel]
-    open_eye = ear > 0.7 * bundle["open_level"]   # canli programdaki gibi: kirparken imlec durur
+    open_eye = ear > 0.7 * model.open_level  # like live use: the cursor stops while blinking
 
-    print(f"Test bolumu: {len(sel)} kare, {len(np.unique(pid))} nokta  (1 cm = {px_per_cm:.0f} px)\n")
-    print(f"{'filtre':30s} {'titreme':>9s} {'sabit':>7s} {'isabet':>8s} {'tepki':>8s}")
-    print(f"{'':30s} {'(mm/kare)':>9s} {'(%)':>7s} {'(cm)':>8s} {'(ms)':>8s}")
+    print(f"Test phase: {len(sel)} frames, {len(np.unique(pid))} dots  (1 cm = {px_per_cm:.0f} px)\n")
+    print(f"{'filter':32s} {'jitter':>9s} {'still':>7s} {'accuracy':>9s} {'response':>9s}")
+    print(f"{'':32s} {'(mm/frm)':>9s} {'(%)':>7s} {'(cm)':>9s} {'(ms)':>9s}")
     traces = {}
     for name, make in filters().items():
         f = make()
@@ -70,8 +73,7 @@ def main():
                 last = f(pred[i, 0], pred[i, 1], t[i])
             cur[i] = last
         step = np.r_[0, np.linalg.norm(np.diff(cur, axis=0), axis=1)]
-        same_point = np.r_[False, pid[1:] == pid[:-1]]
-        m = settled & same_point
+        m = settled & np.r_[False, pid[1:] == pid[:-1]]
         jitter_mm = step[m].mean() / px_per_cm * 10
         still = (step[m] < 1).mean() * 100
         err_cm = np.median(np.linalg.norm(cur[settled] - tgt[settled], axis=1)) / px_per_cm
@@ -80,29 +82,36 @@ def main():
             idx = np.where(pid == g)[0]
             near = np.where(np.linalg.norm(cur[idx] - tgt[idx], axis=1) < 3 * px_per_cm)[0]
             reacts.append((t[idx[near[0]]] - t[idx[0]]) * 1000 if len(near) else np.nan)
-        print(f"{name:30s} {jitter_mm:9.2f} {still:7.0f} {err_cm:8.2f} {np.nanmedian(reacts):8.0f}")
+        print(f"{name:32s} {jitter_mm:9.2f} {still:7.0f} {err_cm:9.2f} {np.nanmedian(reacts):9.0f}")
         traces[name] = cur
 
-    # Gorsel: bir noktadaki imlec izleri (ham / ilk surum / fiksasyon kilidi)
+    # Figure: cursor traces at one dot (raw / first version / fixation lock)
     g = np.unique(pid)[5]
     idx = np.where((pid == g) & settled)[0]
     center = tgt[idx[0]]
-    S, scale = 400, 3.0  # 400x400 piksel pencere, 3x buyutme
-    img = np.full((S, S * 3, 3), 30, np.uint8)
-    for k, name in enumerate(["ham (filtresiz)", "One Euro (ilk canli surum)", "Fiksasyon kilidi r=1.6 cm"]):
-        off = np.array([S * k + S // 2, S // 2])
+    size, scale = 400, 3.0
+    img = np.full((size, size * 3, 3), 30, np.uint8)
+    shown = ["raw (no filter)", "One Euro (first live version)", "Fixation lock r=1.6 cm"]
+    for k, name in enumerate(shown):
+        off = np.array([size * k + size // 2, size // 2])
         pts = ((traces[name][idx] - center) / scale + off).astype(int)
-        for a, b in zip(pts[:-1], pts[1:]):
+        for a, b in pairwise(pts):
             cv2.line(img, tuple(a), tuple(b), (255, 160, 60), 1)
         cv2.circle(img, tuple(off), 6, (0, 255, 0), 2)
-        r = int(px_per_cm / scale)
-        cv2.circle(img, tuple(off), r, (90, 90, 90), 1)
-        cv2.putText(img, name, (S * k + 10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (220, 220, 220), 1)
-    cv2.putText(img, "yesil: hedef   gri halka: 1 cm   mavi: imlecin yolu (bir noktaya ~1 sn bakis)",
-                (10, S - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (200, 200, 200), 1)
-    out = os.path.join(ROOT, "docs", "exp04_cursor_traces.png")
-    cv2.imwrite(out, img)
-    print("\nGorsel:", os.path.abspath(out))
+        cv2.circle(img, tuple(off), int(px_per_cm / scale), (90, 90, 90), 1)
+        cv2.putText(img, name, (size * k + 10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (220, 220, 220), 1)
+    cv2.putText(
+        img,
+        "green: target   grey ring: 1 cm   blue: cursor path (~1 s at one dot)",
+        (10, size - 12),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.45,
+        (200, 200, 200),
+        1,
+    )
+    out = ROOT / "docs" / "exp04_cursor_traces.png"
+    cv2.imwrite(str(out), img)
+    print("\nFigure:", out)
 
 
 if __name__ == "__main__":

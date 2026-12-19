@@ -1,0 +1,114 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gaze-mouse"
+version = "0.3.0"
+description = "Hands-free computer control with an ordinary webcam: eye-gaze cursor, dwell selection and an eye keyboard."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10,<3.13"
+authors = [{ name = "Nidanur" }]
+keywords = ["accessibility", "eye-tracking", "gaze", "assistive-technology", "mediapipe", "computer-vision"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Adaptive Technologies",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+    "numpy>=1.24,<2",
+    "opencv-contrib-python>=4.8,<5",
+    "mediapipe==0.10.21",
+    "scikit-learn>=1.3",
+    "joblib>=1.3",
+    "pillow>=10",
+    "mss>=9",
+    "pynput>=1.7",
+    "uiautomation>=2.0; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.6",
+    "pre-commit>=3",
+]
+
+[project.scripts]
+gaze-mouse = "gaze_mouse.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/NidanurSigirta/gaze-mouse"
+Issues = "https://github.com/NidanurSigirta/gaze-mouse/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+gaze_mouse = ["py.typed"]
+
+# ---------------------------------------------------------------- tests
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "windows: needs the Windows desktop APIs (UI Automation, Win32)",
+]
+
+[tool.coverage.run]
+source = ["gaze_mouse"]
+branch = true
+omit = [
+    # Thin wrappers around the camera, the Windows desktop and OpenCV windows:
+    # exercised by the live tests, not by unit tests.
+    "*/gaze_mouse/interaction/app.py",
+    "*/gaze_mouse/interaction/desktop.py",
+    "*/gaze_mouse/targets/uia.py",
+    "*/gaze_mouse/win32.py",
+    "*/gaze_mouse/collect.py",
+    "*/gaze_mouse/ui/screens.py",
+    "*/gaze_mouse/ui/overlay.py",
+    "*/gaze_mouse/tracking/camera.py",
+    "*/gaze_mouse/__main__.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+# ---------------------------------------------------------------- lint
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # import order
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "SIM",      # simplify
+    "C4",       # comprehensions
+    "N",        # naming
+    "RUF",      # ruff-specific
+]
+ignore = [
+    "N806",     # math-style names (X, P, T, A) are clearer for linear algebra
+    "N803",
+    "RUF001",   # Turkish UI strings contain characters ruff calls "ambiguous"
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"experiments/*" = ["E402", "N816"]
+"tests/*" = ["N802"]
