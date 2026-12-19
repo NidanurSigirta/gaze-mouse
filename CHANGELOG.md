@@ -3,6 +3,25 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-19
+
+First complete release: everything a person needs to use the computer, talk and call for help
+with the eyes, installed with a double click.
+
+### Added
+- Talk board (*Talk* in the menu): phrase tiles spoken with the Windows voice of the menu
+  language, *Type, speak* for a typed sentence, and the profile's own `phrases.txt`.
+- Help alarm: a red screen, a repeating two-tone signal and the help phrase, with the computer
+  unmuted and at least at 80 % volume until *Stop* is selected; it never times out.
+- Word suggestions on the eye keyboard: while a word is typed, the number row shows up to three
+  completions from a built-in Turkish / English list.
+- `gaze-mouse setup`: first use in one command (two calibrations, then training); `run` without a
+  model points to it.
+- `install.bat` and `start.bat`: install and start with a double click, optional desktop shortcut.
+- README pictures of the menu, the taskbar tiles and the keyboard, drawn from synthetic pages
+  (experiment 08).
+- The right menu column has five buttons (Talk added); they are 3.4 cm tall instead of 4 cm.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

@@ -7,7 +7,8 @@ It opens full screen after a long eye closure and shows **the page itself**:
   is full. What you see is what opens: there is no mapping to guess;
 * if the looked-at element is small, the area around the gaze is shown magnified, so small
   elements become large blocks;
-* a column on the right always has the same 4 big buttons: up, down, back, close.
+* a column on the right always has the same 5 big buttons: up, down, back, talk (the talk
+  board, :mod:`gaze_mouse.ui.talk`), close.
 
 The screenshot is only held in memory, never written to disk.
 """
@@ -24,7 +25,7 @@ from .. import i18n
 from ..targets.target import Target
 from . import theme
 
-ACTIONS = ("scroll_up", "scroll_down", "back", "close")
+ACTIONS = ("scroll_up", "scroll_down", "back", "talk", "close")
 # Offered on top of the action column only when the user sits differently than at the
 # calibration. Live test 19: starting the recalibration by itself when the user closed the
 # eyes to open the menu was confusing ("it says the position changed out of nowhere").
@@ -93,6 +94,10 @@ def _draw_icon(img: np.ndarray, kind: str, cx: int, cy: int, s: int) -> None:
     elif kind == "back":
         cv2.ellipse(img, (cx, cy), (s // 2, s // 2), 0, -90, 120, col, t)
         cv2.arrowedLine(img, (cx + 4, cy - s // 2), (cx - s // 2, cy - s // 2), col, t, tipLength=0.6)
+    elif kind == "talk":  # a speech bubble
+        cv2.ellipse(img, (cx, cy - s // 10), (s // 2, s // 3), 0, 0, 360, col, t)
+        tail = np.array([(cx - s // 5, cy + s // 6), (cx - s // 3, cy + s // 2), (cx, cy + s // 5)], np.int32)
+        cv2.fillPoly(img, [tail], col)
     elif kind == RECALIBRATE:  # a calibration dot
         cv2.circle(img, (cx, cy), s // 2, col, t)
         cv2.circle(img, (cx, cy), max(4, s // 8), col, -1)

@@ -1,20 +1,20 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "gaze-mouse"
-version = "0.3.0"
-description = "Hands-free computer control with an ordinary webcam: eye-gaze cursor, dwell selection and an eye keyboard."
+version = "1.0.0"
+description = "Hands-free computer control with an ordinary webcam: eye-gaze cursor, dwell selection, an eye keyboard and a talk board."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10,<3.13"
 authors = [{ name = "Nidanur" }]
 keywords = ["accessibility", "eye-tracking", "gaze", "assistive-technology", "mediapipe", "computer-vision"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: End Users/Desktop",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -32,6 +32,7 @@ dependencies = [
     "mss>=9",
     "pynput>=1.7",
     "uiautomation>=2.0; sys_platform == 'win32'",
+    "pycaw>=20230407; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]

@@ -8,15 +8,22 @@
 **Hands-free computer control with an ordinary webcam.**
 A free, open-source accessibility tool for people who cannot use their hands
 (paralysis, ALS, spinal cord injury): move the cursor with your eyes, select by looking,
-and type with an eye keyboard. No extra hardware.
+type with an eye keyboard, and **speak out loud or call for help** with a talk board.
+No extra hardware.
 
 🇹🇷 [Türkçe README](README.tr.md)
 
-> **Status:** working prototype. In a live test, YouTube was opened, a video was searched for
-> by typing with the eyes, and played - **with the eyes only**. Tested with one user so far;
-> a multi-user study is in progress ([protocol](docs/USER_STUDY.md)).
+> **Status:** working prototype, used for **2.5 hours over 26 live sessions** by its first user:
+> browsing YouTube and a shop, switching apps, searching Google and YouTube by typing with the
+> eyes - **with the eyes only**. A multi-user study is in progress ([protocol](docs/USER_STUDY.md)).
 
 <!-- Demo: docs/demo.gif (recorded without the camera image, see docs/DEMO.md) -->
+
+| Block menu: the page itself, every clickable thing framed | Eye keyboard |
+|---|---|
+| ![Block menu on a video page](docs/menu_cards.png) | ![Eye keyboard](docs/eye_keyboard.png) |
+| **Taskbar: apps as big tiles, plus volume** | |
+| ![Taskbar tiles](docs/menu_taskbar.png) | *Pictures drawn from synthetic pages ([experiment 08](experiments/08_readme_figures.py)). The ring in the corner fills while you look.* |
 
 ## Why?
 
@@ -31,9 +38,12 @@ need **without extra hardware and at no cost**, and measures honestly how far th
 | **Cursor** | follows your gaze; a fixation lock keeps it still while you read |
 | **Menu** | close your eyes for ~0.6 s: the screen itself is shown with every clickable thing as a framed block |
 | **Select** | look at a block and wait 2 s (a ring fills). No blinking needed |
-| **Zoom by size** | big targets (video cards) stay as they are; around small ones (buttons, links, player controls) the screen is magnified 1.6x |
-| **Taskbar** | look at the taskbar to switch apps; the system tray is never offered |
-| **Eye keyboard** | opens when a search box is selected; large Turkish / English keys, 1.3 s per key |
+| **Zoom by size** | on pages of cards (videos, shop products) nothing is magnified; around small things (buttons, links, player controls) the screen is magnified 1.6x |
+| **Taskbar** | look at the taskbar: apps become big tiles, with Volume +/- and Mute; the system tray is never offered |
+| **Eye keyboard** | opens when a search box is selected; large Turkish / English keys, 1.3 s per key; the key you are looking at is "sticky", so small gaze drift does not change it; **word suggestions** complete a word after its first letters |
+| **Talk board** | *Talk* in the menu: big phrase tiles ("I'm thirsty", "I'm in pain", ...) spoken out loud with the Windows voice; *Type, speak* says a typed sentence; a family can put the person's own phrases in `phrases.txt` in the profile folder |
+| **Help alarm** | a loud repeating signal and "I need help" spoken, on a red screen that never closes by itself; the computer is unmuted for it |
+| **Safe clicks** | a button that disappeared while the menu was open (an ad's *Skip*) is not clicked |
 | **Self-correcting** | every selection nudges the calibration towards where you really look |
 | **Follows your posture** | calibration teaches the model head movement; if you sit differently, the menu offers a 15 s recalibration |
 
@@ -75,11 +85,15 @@ Models compared (median error, cm). With little data, complex models overfit:
 This is why every session starts with 9 dots: head position shifts *and* scales the predictions,
 and a regularised affine correction fixes both.
 
-**Live use** - last 6 sessions, 42 minutes (`gaze-mouse report`):
+**Live use** - all 26 sessions, 154 minutes (`gaze-mouse report`):
 
 | Calibration error | Selections | Time per selection | Menus closed by timeout | Time per letter | Deletes per letter |
 |---|---|---|---|---|---|
-| 2.04 cm | 116 | 6.1 s | 4 % | 3.4 s | 0.30 |
+| 2.18 cm | 527 | 5.4 s | 2 % | 3.4 s | 0.31 |
+
+The interface kept improving with each test. The longest session (17.8 min) made 75 menu
+selections at 4.6 s each; after the keyboard keys became sticky, the last session typed two
+searches at **2.3 s per letter with no deletions** (before: 3.7 s, 0.43 deletes per letter).
 
 Why so much effort on the interface? [Experiment 06](experiments/06_snap_simulation.py) simulated
 clicking real page targets with the measured gaze error: **direct clicking hits the right target
@@ -122,7 +136,16 @@ for example "constantly closing my eyes is exhausting" led to dwell selection, a
 
 ## Quick start
 
-Requires Windows 10/11, Python 3.10-3.12 and a webcam.
+Requires Windows 10/11, [Python 3.10-3.12](https://www.python.org/downloads/) and a webcam.
+
+**Easiest:** download the project ([ZIP](https://github.com/NidanurSigirta/gaze-mouse/archive/refs/heads/master.zip)
+or `git clone`), then double-click
+
+1. **`install.bat`** - once; installs everything into a private `.venv` and offers a desktop shortcut.
+2. **`start.bat`** - every time. The first time it asks you to look at dots twice (~2 min each)
+   and trains your personal model; after that it starts directly. F8 pause, F9 quit.
+
+**From the command line:**
 
 ```bash
 git clone https://github.com/NidanurSigirta/gaze-mouse.git
@@ -130,13 +153,15 @@ cd gaze-mouse
 python -m venv .venv && .venv\Scripts\activate
 pip install -e .
 
-gaze-mouse calibrate        # ~2 min of looking at dots; do it 2-3 times on different sittings
-gaze-mouse train            # trains your personal gaze model
+gaze-mouse setup            # first use: 2 calibrations (~2 min each) + training
 gaze-mouse run              # 15 s of dots, then use it. F8 pause, F9 quit
 ```
 
-Several people on one computer: add `--profile NAME` to each command - everyone gets their own
-model. `--lang en` switches the on-screen text to English. `gaze-mouse report` prints an
+`gaze-mouse calibrate` adds one more recording and `gaze-mouse train` retrains - more recordings
+on different sittings make the model more robust.
+
+Several people on one computer: add `--profile NAME` to each command (or `start.bat NAME`) -
+everyone gets their own model. `--lang en` switches the on-screen text to English. `gaze-mouse report` prints an
 anonymous summary of all sessions.
 
 ## Development
@@ -144,7 +169,7 @@ anonymous summary of all sessions.
 ```bash
 pip install -e ".[dev]"
 pre-commit install          # ruff lint + format before every commit
-pytest --cov                # 152 tests, ~40 s, no camera or screen needed
+pytest --cov                # 177 tests, ~70 s, no camera or screen needed
 ```
 
 The tests run on synthetic data: pages drawn like YouTube (grids, Shorts, a watch-page sidebar,
@@ -156,9 +181,9 @@ fake desktop and display objects. CI runs lint and the tests on Python 3.10-3.12
 src/gaze_mouse/
   tracking/      camera, features, blink detection, filters, session correction, model
   targets/       UI Automation, card detection in screenshots, menu layout decisions
-  ui/            block menu, eye keyboard, calibration screens, demo gaze ring
-  interaction/   dwell selection, controller (pure logic), desktop adapters, live app
-  cli.py         gaze-mouse calibrate | train | run | report | profiles
+  ui/            block menu, eye keyboard, word suggestions, talk board, calibration screens
+  interaction/   dwell selection, controller (pure logic), desktop adapters, speech, live app
+  cli.py         gaze-mouse setup | calibrate | train | run | report | profiles
 experiments/     numbered experiments behind every number above
 tests/           unit and end-to-end tests with synthetic data
 docs/            design history, user-study protocol, demo guide, figures
@@ -177,7 +202,12 @@ docs/            design history, user-study protocol, demo guide, figures
 - Tested with one user so far; accuracy varies with lighting, glasses and sitting position
   (session calibration 1.1-2.9 cm across days).
 - Windows only (UI Automation, Win32).
-- Typing is slow (~3.4 s per letter); word prediction is the next step.
+- Typing is slow (2-3.5 s per letter). Word suggestions come from a small built-in list (no
+  learning from what you type, by design); they have not been measured in a live session yet.
+- Elements a website does not expose to accessibility (some pop-up close buttons) cannot be
+  offered; video cards are found in the screenshot instead.
+- The help alarm only sounds in the room: it does not call or message anyone, and it needs the
+  program to be running. Do not rely on it as the only way to call for help.
 - This is a research prototype, **not a medical device**.
 
 ## Roadmap
@@ -185,11 +215,14 @@ docs/            design history, user-study protocol, demo guide, figures
 - [x] Face and iris tracking, personal calibration, accuracy measured in cm
 - [x] Multi-session model + 9-dot session correction
 - [x] Dwell selection, block menu, card detection, zoom by target size, taskbar
-- [x] Eye keyboard
+- [x] Eye keyboard with sticky keys
+- [x] Taskbar tiles with volume control; safe clicks; recalibration when the posture changes
 - [x] Tests, CI, profiles for several users, anonymous reports
 - [ ] User study with several participants
-- [ ] Faster typing: word prediction, frequent letters in the centre
-- [ ] One-click installer
+- [x] Word suggestions on the eye keyboard
+- [x] Talk board (spoken phrases, type and speak) and a help alarm
+- [ ] Measure typing speed with suggestions; frequent letters in the centre
+- [x] Double-click install and start (`install.bat`, `start.bat`)
 
 ## License
 

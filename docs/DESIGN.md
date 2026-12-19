@@ -139,9 +139,36 @@ clicking hit the right target 8 % of the time. Some form of magnification or cho
 Live test 17: YouTube was opened from the taskbar, a search typed with the eye keyboard, a video
 opened and made full screen; then two Google searches - 22 letters at ~3.3 s each, 7 deletes.
 
+Word suggestions replace the number row while a word is being typed: the keyboard keeps the same
+items in the same order (hidden ones move off screen), because the dwell logic works with item
+indices. The list is built in and nothing typed is learned - that would mean storing what the
+user writes.
+
+## 7b. Talking and calling for help
+
+People who cannot use their hands often cannot speak either (ALS). The talk board is one button
+away in every menu (*Talk*, between *Back* and *Close*).
+
+| Question | Decision |
+|---|---|
+| Which voice? | The Windows voice of the menu language (Turkish "Tolga" is one of the OneCore voices); offline and free |
+| Does the gaze loop wait while it speaks? | No: a background thread speaks queued phrases |
+| Staring at a phrase would repeat it | The phrase just said is blocked until the eyes move away, like a key |
+| The *Talk* button and *Type, speak* are at the same place | The board item under the eyes starts blocked |
+| What if the laptop is muted? | The alarm unmutes and raises the volume to at least 80 %, then restores it |
+| Could the alarm stop by itself? | No: no timeout while it rings; only *Stop*, or quitting the program |
+| Is what the person says logged? | No: only "talk" and the item kind |
+| Five buttons in the right column | 3.4 cm each (2.7 cm with *Recalibrate*), as big as the keyboard keys that worked in live test 26 |
+
+Live test 27 (1.9 min): 13 phrases spoken at 3.2 s each (web-page selections take 5.4 s on
+average: the tiles are big and always in the same place), a sentence typed and spoken with one
+word suggestion, the alarm started and stopped. The user: "the word hints close to what I was
+typing helped a lot".
+
 ## 8. Safety and privacy rules
 
 - The system tray and window title-bar buttons are never menu targets.
 - Camera images are never stored or displayed; screenshots stay in memory.
 - Element names and typed text are never logged. `tests/test_controller.py` checks the log.
-- The menu never opens by itself, and closes after 30 s without a selection.
+- The menu never opens by itself, and closes after 30 s without a selection - except the help
+  alarm, which stays until it is stopped.

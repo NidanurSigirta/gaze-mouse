@@ -15,15 +15,15 @@ def make_menu(blocks, zoom=None, lang="tr"):
 def test_action_buttons_are_always_there():
     m = make_menu([])
     assert [it.kind for it in m.items] == list(ACTIONS)
-    assert [it.label for it in m.items] == ["Yukarı", "Aşağı", "Geri", "Kapat"]
-    assert [it.label for it in make_menu([], lang="en").items] == ["Up", "Down", "Back", "Close"]
+    assert [it.label for it in m.items] == ["Yukarı", "Aşağı", "Geri", "Konuş", "Kapat"]
+    assert [it.label for it in make_menu([], lang="en").items] == ["Up", "Down", "Back", "Talk", "Close"]
 
 
 def test_action_buttons_are_big_enough_for_the_eyes():
     px_per_cm = 55.8
     for it in make_menu([]).items:
         x0, y0, x1, y1 = it.rect
-        assert min(x1 - x0, y1 - y0) / px_per_cm > 4
+        assert min(x1 - x0, y1 - y0) / px_per_cm > 3.3  # 5 buttons (4 cm before Talk was added)
 
 
 def test_recalibrate_button_keeps_the_buttons_big():
@@ -32,7 +32,7 @@ def test_recalibrate_button_keeps_the_buttons_big():
     assert m.items[0].label == "Ayarla"
     for it in m.items:
         x0, y0, x1, y1 = it.rect
-        assert min(x1 - x0, y1 - y0) / 55.8 > 3  # still bigger than the keyboard keys (2.5 cm)
+        assert min(x1 - x0, y1 - y0) / 55.8 > 2.6  # still as big as the keyboard keys (2.6 cm)
 
 
 def test_taskbar_tiles_are_big_and_named():

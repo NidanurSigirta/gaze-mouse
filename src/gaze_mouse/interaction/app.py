@@ -29,6 +29,7 @@ from ..tracking.correction import SessionCorrection, calibration_points, evaluat
 from ..tracking.features import eye_openness
 from ..tracking.posture import PostureMonitor
 from ..ui import screens
+from ..ui.talk import load_phrases
 from .controller import Controller
 from .desktop import OpenCVDisplay, WindowsDesktop
 
@@ -139,9 +140,10 @@ class App:
 
             self.overlay = GazeOverlay()
         self.display = OpenCVDisplay(before_capture=self.overlay.hide if self.overlay else None)
-        self.controller = Controller(
-            self.screen, WindowsDesktop(config.menu.mouse_nudge_wait_s), self.display, corr, config
-        )
+        desktop = WindowsDesktop(config.menu.mouse_nudge_wait_s, config.language)
+        self.controller = Controller(self.screen, desktop, self.display, corr, config)
+        # The talk board's phrases: the profile's own phrases.txt if the family wrote one
+        self.controller.phrases = load_phrases(config.language, paths.profile_dir(profile) / "phrases.txt")
         self.log: dict[str, list] = {k: [] for k in ("t", "feat", "base", "gaze", "cursor")}
 
     def run(self) -> None:
@@ -200,6 +202,8 @@ class App:
                 if self.display.poll_key() == 27:
                     break
         finally:
+            with contextlib.suppress(Exception):
+                ctl.desktop.alarm(False)  # never leave the alarm ringing
             self.tracker.close()
             if self.overlay is not None:
                 self.overlay.close()

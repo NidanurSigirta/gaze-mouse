@@ -2,7 +2,8 @@
 
 Commands, in the order a new user runs them::
 
-    gaze-mouse calibrate --profile ayse   # ~1.5 min; do it 2-3 times (different sittings)
+    gaze-mouse setup     --profile ayse   # first use: 2 calibrations (~2 min each) + training
+    gaze-mouse calibrate --profile ayse   # or step by step: one more recording
     gaze-mouse train     --profile ayse   # trains the personal gaze model
     gaze-mouse run       --profile ayse   # live use (add --show-gaze for demo videos)
     gaze-mouse report                     # anonymous summary of all profiles' sessions
@@ -51,9 +52,26 @@ def _cmd_train(args) -> int:
     return 0
 
 
+def _cmd_setup(args) -> int:
+    """First use in one go: a few calibration recordings, then training."""
+    from .collect import record
+
+    for i in range(args.rounds):
+        print(f"Calibration {i + 1}/{args.rounds}", flush=True)
+        if i > 0:
+            print("  Tip: stand up and sit down again first, so the model learns different sittings.")
+        if not record(args.profile, args.lang):
+            print("Calibration was cancelled.")
+            return 1
+    return _cmd_train(args)
+
+
 def _cmd_run(args) -> int:
     from .interaction.app import App
 
+    if not paths.model_path(args.profile).exists():
+        print(f"No gaze model for profile '{args.profile}'. Run 'gaze-mouse setup' first.")
+        return 1
     cfg = replace(DEFAULT, language=args.lang)
     print(__doc__ if args.verbose else "Gaze Mouse - F8 pause, F9 quit", flush=True)
     App(args.profile, cfg, show_gaze=args.show_gaze).run()
@@ -98,6 +116,9 @@ def build_parser() -> argparse.ArgumentParser:
     with_profile(sub.add_parser("calibrate", help="record calibration data (~1.5 min)")).set_defaults(
         func=_cmd_calibrate
     )
+    setup = with_profile(sub.add_parser("setup", help="first use: calibrate a few times, then train"))
+    setup.add_argument("--rounds", type=int, default=2, help="number of calibration recordings")
+    setup.set_defaults(func=_cmd_setup)
     with_profile(sub.add_parser("train", help="train the gaze model of a profile")).set_defaults(
         func=_cmd_train
     )

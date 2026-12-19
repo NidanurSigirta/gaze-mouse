@@ -46,6 +46,12 @@ STRINGS: dict[str, dict[str, str]] = {
         "volume_down": "Ses -",
         "volume_mute": "Sessiz",
         "recalibration_intro": "Oturus degisti: yeniden ayar (9 nokta, ~15 sn)",
+        "talk": "Konuş",
+        "help": "YARDIM",
+        "write": "Yaz, söyle",
+        "say": "Söyle",
+        "stop": "Durdur",
+        "alarm_title": "YARDIM İSTİYORUM",
     },
     "en": {
         "scroll_up": "Up",
@@ -87,7 +93,45 @@ STRINGS: dict[str, dict[str, str]] = {
         "volume_down": "Volume -",
         "volume_mute": "Mute",
         "recalibration_intro": "Your position changed: recalibrating (9 dots, ~15 s)",
+        "talk": "Talk",
+        "help": "HELP",
+        "write": "Type, speak",
+        "say": "Speak",
+        "stop": "Stop",
+        "alarm_title": "I NEED HELP",
     },
+}
+
+# Talk board phrases (a family can replace them with phrases.txt in the profile folder)
+PHRASES: dict[str, tuple[str, ...]] = {
+    "tr": (
+        "Evet",
+        "Hayır",
+        "Susadım",
+        "Acıktım",
+        "Ağrım var",
+        "Tuvalete gitmem lazım",
+        "Pozisyonumu değiştirir misin?",
+        "Üşüdüm",
+        "Çok sıcak",
+        "Yorgunum, dinlenmek istiyorum",
+        "Seni seviyorum",
+        "Teşekkür ederim",
+    ),
+    "en": (
+        "Yes",
+        "No",
+        "I'm thirsty",
+        "I'm hungry",
+        "I'm in pain",
+        "I need the toilet",
+        "Please change my position",
+        "I'm cold",
+        "I'm too hot",
+        "I'm tired, I want to rest",
+        "I love you",
+        "Thank you",
+    ),
 }
 
 LANGUAGES = tuple(STRINGS)
