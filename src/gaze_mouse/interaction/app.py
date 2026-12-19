@@ -204,6 +204,8 @@ class App:
         finally:
             with contextlib.suppress(Exception):
                 ctl.desktop.alarm(False)  # never leave the alarm ringing
+            with contextlib.suppress(Exception):
+                ctl.desktop.quiet(False)  # give the other programs their sound back
             self.tracker.close()
             if self.overlay is not None:
                 self.overlay.close()

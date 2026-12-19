@@ -98,6 +98,23 @@ def plan_taskbar(
     return MenuPlan(apps, zoom, cards=0, visible=len(apps), taskbar=True)
 
 
+ROW_KINDS = frozenset({"list_item", "tree_item"})
+
+
+def drop_cell_fields(elements: list[Target]) -> list[Target]:
+    """Text fields inside a list row are the row's cells, not search boxes.
+
+    Live test 30: File Explorer shows every file name as an edit field inside the file's list
+    item. Being the innermost element, the name was offered and selecting it opened the eye
+    keyboard instead of the file. Such fields are dropped, so the row itself is the block."""
+    rows = [t for t in elements if t.kind in ROW_KINDS]
+    return [
+        t
+        for t in elements
+        if t.kind not in TEXT_INPUT_KINDS or not any(r.contains(t.cx, t.cy) and r.area > t.area for r in rows)
+    ]
+
+
 def plan_page(
     cards: list[Target],
     elements: list[Target],
@@ -108,6 +125,7 @@ def plan_page(
     cfg: MenuConfig,
 ) -> MenuPlan:
     """Page: decide the zoom by the size of the looked-at element."""
+    elements = drop_cell_fields(elements)
     leaves = vision.page_elements(elements, screen.width, screen.work_bottom)
     big_px = cfg.big_target_cm * screen.px_per_cm
 
@@ -144,7 +162,13 @@ def plan_page(
     # card page. Showing only it hid the small "Videos" / "Shorts" tabs above it: 5 menus in a
     # row were closed unused. With one card the usual zoom applies (the card stays a block).
     card_page = len(tiles) >= cfg.card_page_min_cards
-    if card_page and (big_near or in_grid or (target is not None and is_big(target))):
+    # Live test 28 (File Explorer): three big "Recommended" file cards made the whole window a
+    # card page, so the folders on the left ("Downloads") were never offered. Gaze clearly
+    # outside the area of the cards is not on the card page - unless it is on a big target.
+    target_big = target is not None and is_big(target)
+    if card_page and not target_big:
+        card_page = _inside(_bounds(tiles), x, y, cfg.outside_cards_cm * screen.px_per_cm)
+    if card_page and (big_near or in_grid or target_big):
         # Big target (video card, playing preview): whole screen, every big thing is a block.
         # Text fields stay selectable: live test 20 could not reach the search box any more.
         blocks = tiles + [t for t in leaves if t.kind in TEXT_INPUT_KINDS]

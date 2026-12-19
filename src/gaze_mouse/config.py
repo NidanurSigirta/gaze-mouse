@@ -54,6 +54,8 @@ class MenuConfig:
     big_reach_cm: float = 3.0  # a big target this close to the gaze: no zoom (gaze error, test 19)
     grid_min_cards: int = 3  # gaze anywhere inside a grid of this many cards: no zoom (test 20)
     card_page_min_cards: int = 2  # a lone card does not stop the zoom (test 24)
+    outside_cards_cm: float = 1.5  # gaze this far outside the cards' area: zoom there (test 28)
+    double_click_explorer: bool = True  # File Explorer opens files and folders on a double click
     tile_max_screen_frac: float = 0.15  # a bigger link is a page section, not a product tile
     recheck_before_click: bool = True  # skip the click if the element vanished (test 21)
     volume_steps: int = 5  # media-key presses per "Volume +/-" selection (2 % each)

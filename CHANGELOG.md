@@ -11,8 +11,13 @@ with the eyes, installed with a double click.
 ### Added
 - Talk board (*Talk* in the menu): phrase tiles spoken with the Windows voice of the menu
   language, *Type, speak* for a typed sentence, and the profile's own `phrases.txt`.
-- Help alarm: a red screen, a repeating two-tone signal and the help phrase, with the computer
-  unmuted and at least at 80 % volume until *Stop* is selected; it never times out.
+- Help alarm: a red screen, the two-tone ambulance call and the help phrase, with playing media
+  paused, every other program muted and the volume at 100 % until *Stop* is selected (then all
+  is put back); it never times out. While the talk board is open the background stays paused
+  and muted too, and phrases are spoken at 100 %.
+- File Explorer: files and folders open with a double click; file name fields no longer open
+  the keyboard; folders on the left are offered next to big "Recommended" file cards (gaze
+  outside the cards' area magnifies instead).
 - Word suggestions on the eye keyboard: while a word is typed, the number row shows up to three
   completions from a built-in Turkish / English list.
 - `gaze-mouse setup`: first use in one command (two calibrations, then training); `run` without a
@@ -20,6 +25,13 @@ with the eyes, installed with a double click.
 - `install.bat` and `start.bat`: install and start with a double click, optional desktop shortcut.
 - README pictures of the menu, the taskbar tiles and the keyboard, drawn from synthetic pages
   (experiment 08).
+- `GazeMouse.exe`: a portable program that needs no Python (PyInstaller); a double click runs
+  the setup the first time, then live use, then writes the results zip.
+- Release workflow: a version tag tests, builds the exe, runs `GazeMouse.exe selftest` and
+  publishes the zip on GitHub Releases.
+- `gaze-mouse start`, `export`, `import` and `selftest` commands; remote participants send their
+  session logs as one zip, the study lead imports it under a participant code.
+- `docs/KULLANIM.txt` (shipped as `OKU-BENI.txt`): Turkish guide for participants.
 - The right menu column has five buttons (Talk added); they are 3.4 cm tall instead of 4 cm.
 
 ## [0.3.0] - 2026-12-17

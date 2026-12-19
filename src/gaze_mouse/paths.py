@@ -12,14 +12,16 @@ Layout::
         gaze_model.joblib         trained gaze model
         session_*.npz             live-session logs (gaze numbers and event counts)
 
-The data folder is the ``data`` directory of the source checkout, or the folder in
-the ``GAZE_MOUSE_DATA`` environment variable.
+The data folder is the ``data`` directory of the source checkout, the ``data`` folder next to
+``GazeMouse.exe`` in the packaged program, or the folder in the ``GAZE_MOUSE_DATA``
+environment variable.
 """
 
 from __future__ import annotations
 
 import os
 import re
+import sys
 from pathlib import Path
 
 DEFAULT_PROFILE = "default"
@@ -30,6 +32,8 @@ def data_root() -> Path:
     env = os.environ.get("GAZE_MOUSE_DATA")
     if env:
         return Path(env)
+    if getattr(sys, "frozen", False):  # GazeMouse.exe: a portable folder, data stays next to it
+        return Path(sys.executable).resolve().parent / "data"
     # src/gaze_mouse/paths.py -> project root
     return Path(__file__).resolve().parents[2] / "data"
 
@@ -54,6 +58,10 @@ def calibration_files(profile: str = DEFAULT_PROFILE) -> list[Path]:
 
 def session_files(profile: str = DEFAULT_PROFILE) -> list[Path]:
     return sorted(profile_dir(profile).glob("session_*.npz"))
+
+
+def is_frozen() -> bool:
+    return bool(getattr(sys, "frozen", False))
 
 
 def profiles() -> list[str]:

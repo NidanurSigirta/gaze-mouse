@@ -1,0 +1,44 @@
+GAZE MOUSE - BILGISAYARI GOZLE KULLANMA
+=======================================
+
+Gerekenler: Windows 10/11, bir web kamerasi, hoparlor. Kurulum ve internet gerekmez.
+
+1) BASLATMA
+   - Bu klasordeki GazeMouse.exe dosyasina cift tiklayin.
+   - Windows "Windows bilgisayarinizi korudu" diyebilir (program imzali degil):
+     "Ek bilgi" -> "Yine de calistir".
+   - Ilk acilis 10-20 saniye surebilir.
+
+2) ILK KULLANIM: KALIBRASYON (~5 dakika, sadece bir kez)
+   - Ekrana normal mesafede, rahat oturun; yuzunuz iyi aydinlatilmis olsun.
+   - Turuncu noktanin ortasindaki siyah benege bakin, nokta hareket ederse takip edin.
+   - Bu iki kez yapilir; arada kalkip yeniden oturun.
+
+3) KULLANIM
+   - Her acilista once 15 sn noktalara bakarsiniz.
+   - Imlec baktiginiz yere gider.
+   - Gozunuzu ~0,6 sn KAPALI tutun: menu acilir. Bir kutuya bakip bekleyin (halka dolar):
+     o secilir. Goz kirpmaniz gerekmez.
+   - Arama kutusunu secince goz klavyesi acilir; ilk harflerden sonra kelime onerileri cikar.
+   - Gorev cubuguna bakip gozunuzu kapatirsaniz uygulamalar ve ses dugmeleri cikar.
+   - Menudeki "Konus": hazir cumleleri bilgisayar sesli soyler. "YARDIM" yuksek sesli
+     alarm calar; sadece "Durdur" ile susar.
+   - F8: duraklat    F9: kapat
+
+4) DENEMEDE YAPILACAKLAR (yaklasik 15 dakika)
+   a. YouTube'u acin, bir videoya girin, geri cikin, sayfayi asagi kaydirin.
+   b. Google'da gozle yazarak bir sey arayin.
+   c. Gorev cubugundan baska bir uygulamaya gecin, sesi acip kisin.
+   d. Konusma panosundan 3 cumle soyletin; "Yaz, soyle" ile kisa bir cumle yazin.
+
+5) SONUCLARI GONDERME
+   - F9 ile kapatinca siyah pencerede su yazar:
+       "Sonuclar bu dosyada (gondermek icin): ...\gaze-mouse-sonuclar-....zip"
+   - Bu zip dosyasi GazeMouse klasorundedir. Onu denemeyi isteyen kisiye gonderin.
+   - Icinde SADECE sayilar vardir: bakis koordinatlari, secim sureleri, kalibrasyon hatasi.
+     Kamera goruntusu, ekran goruntusu, yazdiginiz metin, sitelerin adlari YOKTUR.
+     Kamera goruntusu hicbir zaman kaydedilmez ve hicbir yere gonderilmez.
+   - Lutfen kisa bir yorum da yazin: Ne kolaydi? Ne zordu? Nerede takildiniz?
+
+Bu bir arastirma prototipidir, tibbi bir cihaz degildir. Yardim alarmi kimseyi aramaz.
+Kaynak kodu: https://github.com/NidanurSigirta/gaze-mouse
