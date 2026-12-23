@@ -33,6 +33,9 @@ _VOICE_CATEGORIES = (
 )
 _LANG_IDS = {"tr": "41f", "en": "409"}  # Windows language ids (hex) as voices list them
 LOUD_VOLUME = 1.0
+# Live test 42: "it said 'anne gel' far too fast - it should be easy to understand for the
+# person listening". Of three speeds played (0, -2, -4 on SAPI's -10..10 scale), -2 was chosen.
+SPEECH_RATE = -2
 VK_MEDIA_PLAY_PAUSE = 0xB3
 SESSION_ACTIVE = 1  # AudioSessionStateActive: the program is playing sound right now
 
@@ -55,9 +58,12 @@ def _make_voice(lang: str):
             langs = tok.GetAttribute("Language").lower().split(";")
             if want in langs or want.zfill(4) in langs:
                 voice.Voice = tok
-                voice.Volume = 100
-                return voice
+                break
+        else:
+            continue
+        break
     voice.Volume = 100
+    voice.Rate = SPEECH_RATE
     return voice
 
 

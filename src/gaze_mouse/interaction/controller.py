@@ -30,7 +30,7 @@ import numpy as np
 from .. import i18n
 from ..config import DEFAULT, Config
 from ..targets import layout, vision
-from ..targets.target import CARD, TEXT_INPUT_KINDS
+from ..targets.target import CARD, TEXT_INPUT_KINDS, Target
 from ..tracking.correction import SessionCorrection
 from ..tracking.filters import FixationStabilizer
 from ..ui.keyboard import TYPING_KINDS, GazeKeyboard
@@ -361,7 +361,13 @@ class Controller:
             ev["target_kind"] = t.kind
             # Elements from the accessibility tree are checked again: one that vanished while the
             # menu was open (an ad's Skip button) would turn the click into a click on the video.
-            if t.kind != CARD and self.cfg.menu.recheck_before_click and not self.desktop.still_there(t):
+            found: Target | None = t
+            if t.kind != CARD and self.cfg.menu.recheck_before_click:
+                found = self.desktop.find_again(t)
+                if found is not None and found.click_point != t.click_point:
+                    ev["moved"] = True
+                t = found if found is not None else t
+            if found is None:
                 ev["gone"] = True
                 msg = i18n.text("target_gone", self.cfg.language)
             else:

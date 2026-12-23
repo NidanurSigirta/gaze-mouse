@@ -173,3 +173,15 @@ def test_content_mask_thresholds(rng, thr):
     mask = vision.content_mask(shot, thr=thr)
     assert mask[150, 150] == 1
     assert mask[350, 350] == 0
+
+
+def test_a_chat_row_with_a_small_button_stays_selectable():
+    """Live test 41: WhatsApp chats could not be selected - each row holds a small menu arrow,
+    so the row counted as a container and only the arrow was offered."""
+    chat = Target(0, 100, 500, 172, "list_item", "chat")
+    arrow = Target(460, 140, 490, 165, "button", "menu")
+    rows = vision.page_elements([chat, arrow], 1920, 1040)
+    assert chat in rows and arrow in rows
+    # A row made of big cells is still split into its cells
+    cells = [Target(0, 100, 250, 172, "button", "a"), Target(250, 100, 500, 172, "button", "b")]
+    assert chat not in vision.page_elements([chat, *cells], 1920, 1040)

@@ -98,7 +98,7 @@ def plan_taskbar(
     return MenuPlan(apps, zoom, cards=0, visible=len(apps), taskbar=True)
 
 
-ROW_KINDS = frozenset({"list_item", "tree_item"})
+ROW_KINDS = vision.ROW_KINDS
 
 
 def drop_cell_fields(elements: list[Target]) -> list[Target]:

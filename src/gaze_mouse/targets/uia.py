@@ -29,6 +29,7 @@ CLICKABLE_TYPES = {
     auto.ControlType.ComboBoxControl: "combobox",
     auto.ControlType.EditControl: "edit",
     auto.ControlType.TreeItemControl: "tree_item",
+    auto.ControlType.DataItemControl: "list_item",  # a grid row: a chat in WhatsApp (live test 41)
     auto.ControlType.SplitButtonControl: "button",
 }
 

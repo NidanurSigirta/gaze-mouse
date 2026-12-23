@@ -280,13 +280,19 @@ def is_window_control(t: Target) -> bool:
     return t.top < 60 and t.name.strip().lower() in WINDOW_CONTROLS
 
 
+ROW_KINDS = frozenset({"list_item", "tree_item"})
+ROW_CHILD_SHARE = 0.4  # a row stays a block while its children cover less than this of it
+
+
 def page_elements(
     elements: list[Target], sw: int, bottom: int, min_side: int = 10, max_area: float = 0.35
 ) -> list[Target]:
     """The menu blocks of a page: the visible clickable *leaves*.
 
     * Elements covering a large part of the screen (page or player containers) are not blocks.
-    * Containers holding another element are dropped and their children kept.
+    * Containers holding another element are dropped and their children kept - except a list
+      row whose children are small (a chat in WhatsApp with its menu arrow: live test 41,
+      "I could not select a chat"); the smaller block wins where they overlap.
     * An unnamed box lying over named elements (an empty frame) is dropped.
     * Near-identical boxes count once.
     """
@@ -307,7 +313,10 @@ def page_elements(
 
     leaves = []
     for t in els:
-        has_child = any(o is not t and o.area < 0.8 * t.area and inside_frac(o, t) >= 0.85 for o in els)
+        kids = [o for o in els if o is not t and o.area < 0.8 * t.area and inside_frac(o, t) >= 0.85]
+        has_child = bool(kids) and not (
+            t.kind in ROW_KINDS and sum(o.area for o in kids) < ROW_CHILD_SHARE * t.area
+        )
         covered = sum(inside_frac(t, o) for o in els if o is not t and o.name and o.area < 2 * t.area)
         if not has_child and not (not t.name.strip() and covered >= 0.5):
             leaves.append(t)

@@ -38,7 +38,7 @@ class Desktop(Protocol):
     def volume(self, kind: str, steps: int) -> None: ...  # "volume_up" / "volume_down" / "volume_mute"
     def focus(self, window: int | None) -> None: ...
     def capture(self, x: float, y: float, taskbar: bool) -> Capture: ...
-    def still_there(self, target: Target) -> bool: ...  # is the element still on the page?
+    def find_again(self, target: Target) -> Target | None: ...  # where is the element now? None: gone
     def speak(self, text: str) -> None: ...  # out loud, without waiting
     def alarm(self, on: bool, phrase: str = "") -> None: ...  # the help alarm
     def quiet(self, on: bool) -> None: ...  # pause media, mute others, full volume (talk board)
@@ -187,19 +187,42 @@ class WindowsDesktop:
         self._hwnd = hwnd
         return Capture(shot, found, focus)
 
-    def still_there(self, target):
+    def find_again(self, target):
         """Live test 21: "pressing Skip stops the video". The menu stays open for seconds; the
         ad ends meanwhile, the Skip button disappears and the click lands on the video, which
         pauses it. Before clicking, the element is looked up again (~40 ms)."""
         if not getattr(self, "_hwnd", None):
-            return True
+            return target
         try:
             now = self._uia.find_targets(self._hwnd, *self.size)
         except Exception:
-            return True  # cannot check: behave as before
-        return any(
-            t.name == target.name and abs(t.cx - target.cx) <= 30 and abs(t.cy - target.cy) <= 30 for t in now
-        )
+            return target  # cannot check: behave as before
+        return relocate(target, now)
+
+
+MOVE_PX = 150  # a page that reflowed under the menu moves an element by a line or two
+
+
+def relocate(target: Target, now: list[Target]) -> Target | None:
+    """Where ``target`` is on the page now. Live test 41: 5 of 9 links were "gone" because the
+    page had shifted a little or the link's text had changed (a counter, a time) while the menu
+    was open; only a missing element must not be clicked. In order:
+
+    * the same name near the old place (the nearest one, at its new place);
+    * an element of the same kind covering the old click point, about as large (text changed);
+    * otherwise None: the element is gone (the ad's Skip button).
+    """
+    cx, cy = target.click_point
+    same = [
+        t for t in now if t.name == target.name and abs(t.cx - target.cx) + abs(t.cy - target.cy) <= MOVE_PX
+    ]
+    if same:
+        return min(same, key=lambda t: abs(t.cx - target.cx) + abs(t.cy - target.cy))
+    area = max(target.area, 1)
+    for t in now:
+        if t.kind == target.kind and t.contains(cx, cy) and 0.5 <= t.area / area <= 2:
+            return t
+    return None
 
 
 def grab_screen() -> np.ndarray:
