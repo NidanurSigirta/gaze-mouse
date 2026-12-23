@@ -7,7 +7,8 @@ and completely enough, for live use?
 Measured (privacy: element texts/names are NOT recorded, only position, size and kind):
   - A) walking the tree element by element  vs  B) one bulk query (FindAllBuildCache)
   - physical size of the targets (cm): how many are "small" compared with a 1.5 cm gaze error
-  - docs/exp05_targets.png: boxes of the targets found (no screenshot is taken)
+  - docs/images/exp05_targets.png: boxes of the targets found (no screenshot is taken);
+    ``--redraw data/targets_*.npz`` draws it again from a saved layout
 
 Usage: python experiments/05_ui_targets.py [part_of_window_title]
   Without an argument: the first visible Chrome/Edge window, else the foreground window.
@@ -32,6 +33,7 @@ COLORS = {
     "menu_item": (200, 0, 200),
     "list_item": (180, 180, 0),
     "edit": (0, 0, 255),
+    "combobox": (255, 255, 255),
 }
 
 
@@ -67,7 +69,42 @@ def walk_slow(win, sw, limit_s=20):
     return out, False
 
 
+def draw_figure(rects, kinds, sw, sh, scale=0.5):
+    """Boxes of the targets, coloured by kind (no screenshot, no text)."""
+    img = np.full((int(sh * scale), int(sw * scale), 3), 25, np.uint8)
+    for (left, top, right, bottom), kind in zip(rects, kinds, strict=True):
+        col = COLORS.get(kind, (160, 160, 160))
+        p0 = (int(left * scale), int(top * scale))
+        p1 = (int(right * scale), int(bottom * scale))
+        cv2.rectangle(img, p0, p1, col, 1)
+    counts = {k: list(kinds).count(k) for k in COLORS if k in kinds}
+    cv2.rectangle(img, (4, 4), (150, 12 + 18 * len(counts)), (25, 25, 25), -1)  # legend background
+    cv2.rectangle(img, (4, 4), (150, 12 + 18 * len(counts)), (90, 90, 90), 1)
+    y = 20
+    for k, n in counts.items():
+        cv2.putText(img, f"{k} ({n})", (10, y), cv2.FONT_HERSHEY_SIMPLEX, 0.45, COLORS[k], 1)
+        y += 18
+    out = ROOT / "docs" / "images" / "exp05_targets.png"
+    cv2.imwrite(str(out), img)
+    print("Figure:", out)
+
+
+# Layouts saved before the code was translated used Turkish kind names
+LEGACY_KINDS = {"dugme": "button", "sekme": "tab", "yazi alani": "edit", "acilir liste": "combobox"}
+
+
+def redraw(layout_path):
+    """Draw the figure again from a saved target layout (``--redraw data/targets_*.npz``)."""
+    d = np.load(layout_path)
+    sw, sh = (int(v) for v in d["screen_px"])
+    kinds = [LEGACY_KINDS.get(str(k), str(k)) for k in d["kinds"]]
+    draw_figure(d["rects"], kinds, sw, sh)
+
+
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--redraw":
+        redraw(sys.argv[2])
+        return
     hint = sys.argv[1] if len(sys.argv) > 1 else None
     sw, sh = win32.screen_size_px()
     px_per_cm = win32.pixels_per_cm()
@@ -117,21 +154,7 @@ def main():
         f"{(d.min(1) < 1.5).mean() * 100:.0f}% have another target within 1.5 cm"
     )
 
-    scale = 0.5
-    img = np.full((int(sh * scale), int(sw * scale), 3), 25, np.uint8)
-    for t in found:
-        col = COLORS.get(t.kind, (160, 160, 160))
-        p0 = (int(t.left * scale), int(t.top * scale))
-        p1 = (int(t.right * scale), int(t.bottom * scale))
-        cv2.rectangle(img, p0, p1, col, 1)
-    y = 20
-    for k, col in COLORS.items():
-        if k in kinds:
-            cv2.putText(img, f"{k} ({kinds[k]})", (10, y), cv2.FONT_HERSHEY_SIMPLEX, 0.45, col, 1)
-            y += 18
-    out = ROOT / "docs" / "exp05_targets.png"
-    cv2.imwrite(str(out), img)
-    print("Figure:", out)
+    draw_figure([(t.left, t.top, t.right, t.bottom) for t in found], [t.kind for t in found], sw, sh)
     # Target layout (rectangles and kinds only, no text) -> used by experiment 06
     layout = paths.profile_dir(create=True) / time.strftime("targets_%Y%m%d_%H%M%S.npz")
     np.savez(

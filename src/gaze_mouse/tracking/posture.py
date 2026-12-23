@@ -1,7 +1,7 @@
 """Noticing that the user now sits differently than at the session calibration.
 
-The 9-dot session correction is fitted for the head position at calibration time. Live
-test 18: after the head moved ~2 cm the cursor was 12 cm off and the user could not even
+The 9-dot session correction is fitted for the head position at calibration time. Seen
+in use: after the head moved ~2 cm the cursor was 12 cm off and the user could not even
 reach the Close button. People who cannot use their hands cannot sit back where they were,
 so the program has to notice the change itself and offer a new calibration (a button in the
 block menu; see ``ui.menu.RECALIBRATE``).

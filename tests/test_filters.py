@@ -71,14 +71,14 @@ def _reaction_time(fps: float) -> float:
 
 
 def test_the_cursor_is_as_fast_with_a_slow_camera():
-    """Live test 36: at 16 fps the cursor took twice as long, because frames were counted."""
+    """Seen in use: at 16 fps the cursor took twice as long, because frames were counted."""
     normal, slow = _reaction_time(31), _reaction_time(16)
     assert 0.8 < normal < 1.1
     assert abs(slow - normal) < 0.15
 
 
 def test_menu_stabiliser_counts_frames():
-    """In the menu a slow camera means a longer median, not a noisier one (live test 39)."""
+    """In the menu a slow camera means a longer median, not a noisier one."""
     f = FixationStabilizer(radius=70, window=6, break_frames=3, time_based=False)
     for i in range(6):
         f(500 + (40 if i % 2 else -40), 500, i / 16)  # 16 fps: the timestamps are ignored

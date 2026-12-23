@@ -11,7 +11,7 @@ from __future__ import annotations
 import ctypes
 import tkinter as tk
 
-SIZE = 56  # was 90: "a little smaller would be enough" (demo recording, live test 43)
+SIZE = 56  # was 90: "a little smaller would be enough"
 _KEY_COLOR = "#ff00fe"  # drawn transparent
 _GWL_EXSTYLE = -20
 _WS_EX_LAYERED, _WS_EX_TRANSPARENT = 0x00080000, 0x00000020

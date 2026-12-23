@@ -1,4 +1,4 @@
-"""Live test 18: a 2 cm change of sitting position moved the cursor by 12 cm.
+"""Seen in use: a 2 cm change of sitting position moved the cursor by 12 cm.
 
 The synthetic face behaves like a real one: when the head moves, the eye turns the other way
 to keep looking at the same point, and during calibration the head nods a little towards

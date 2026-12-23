@@ -47,7 +47,7 @@ def test_music_playing_in_another_program_is_noticed():
 
 
 def test_siren_is_the_familiar_two_tone_call():
-    """Live test 30: the sweeping siren "sounded like a screeching cat"."""
+    """Seen in use: the sweeping siren "sounded like a screeching cat"."""
     with wave.open(io.BytesIO(siren_wav())) as w:
         rate, n = w.getframerate(), w.getnframes()
         samples = np.frombuffer(w.readframes(n), "<i2").astype(float)
@@ -66,7 +66,7 @@ def test_siren_is_the_familiar_two_tone_call():
 
 
 def test_alarm_mutes_every_other_program_and_can_restore_them():
-    """Live test 28: with music on YouTube the call for help was not heard."""
+    """Seen in use: with music on YouTube the call for help was not heard."""
     own, browser, player = FakeSession(10), FakeSession(20), FakeSession(30, muted=1)
     saved = mute_others([own, browser, player], own_pid=10)
     assert own.SimpleAudioVolume.muted == 0  # the alarm itself stays audible

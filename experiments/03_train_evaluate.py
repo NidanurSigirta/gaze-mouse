@@ -12,7 +12,7 @@ Note: this experiment does not save a model. The live model is trained on all re
 with ``gaze-mouse train``.
 
 Usage:  python experiments/03_train_evaluate.py [path/to/calib_xxx.npz]
-Output: console table, docs/exp03_test_predictions.png
+Output: console table, docs/images/exp03_test_predictions.png
 """
 
 import sys
@@ -164,7 +164,7 @@ def main():
         (220, 220, 220),
         1,
     )
-    out_img = ROOT / "docs" / "exp03_test_predictions.png"
+    out_img = ROOT / "docs" / "images" / "exp03_test_predictions.png"
     out_img.parent.mkdir(exist_ok=True)
     cv2.imwrite(str(out_img), img)
     print("Figure:", out_img)

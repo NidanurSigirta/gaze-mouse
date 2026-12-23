@@ -127,8 +127,8 @@ class WindowsDesktop:
 
     def go_back(self):
         # The browser's own Back key (VK_BROWSER_BACK), handled by the browser itself. Alt+Left
-        # reaches the page first, and on a YouTube watch page the player took it: live test
-        # 21 pressed Back three times without leaving the video.
+        # reaches the page first, and on a YouTube watch page the player took it: Back was
+        # pressed three times without leaving the video.
         from pynput.keyboard import KeyCode
 
         back = KeyCode.from_vk(0xA6)
@@ -156,7 +156,7 @@ class WindowsDesktop:
     def capture(self, x, y, taskbar):
         w = self._win32
         # Safety: only elements of the application window are offered. Taskbar and system
-        # panels never are (in live test 4 the gaze slid onto the taskbar and the network
+        # panels never are (in use the gaze slid onto the taskbar and the network
         # icon was clicked) - except the taskbar's own app buttons when the user looks there.
         if taskbar:
             hwnd, focus = w.taskbar_window(), w.foreground_window()
@@ -188,7 +188,7 @@ class WindowsDesktop:
         return Capture(shot, found, focus)
 
     def find_again(self, target):
-        """Live test 21: "pressing Skip stops the video". The menu stays open for seconds; the
+        """User feedback: "pressing Skip stops the video". The menu stays open for seconds; the
         ad ends meanwhile, the Skip button disappears and the click lands on the video, which
         pauses it. Before clicking, the element is looked up again (~40 ms)."""
         if not getattr(self, "_hwnd", None):
@@ -204,7 +204,7 @@ MOVE_PX = 150  # a page that reflowed under the menu moves an element by a line 
 
 
 def relocate(target: Target, now: list[Target]) -> Target | None:
-    """Where ``target`` is on the page now. Live test 41: 5 of 9 links were "gone" because the
+    """Where ``target`` is on the page now. Seen in use: 5 of 9 links were "gone" because the
     page had shifted a little or the link's text had changed (a counter, a time) while the menu
     was open; only a missing element must not be clicked. In order:
 
@@ -212,8 +212,8 @@ def relocate(target: Target, now: list[Target]) -> Target | None:
     * an element of the same kind covering the old click point, about as large (text changed);
       for a link any larger link there too - demo recording: YouTube swaps a video's links
       for a preview player while the gaze rests on it, and clicking it opens the same video;
-    * a link with nothing clickable at its click point now: the target itself. The sibling's
-      first test (p02): 5 of 5 YouTube videos were "gone". The video's thumbnail is a link only
+    * a link with nothing clickable at its click point now: the target itself. A new user's
+      first session: 5 of 5 YouTube videos were "gone". The video's thumbnail is a link only
       while its hover preview plays; the gaze cursor resting on it starts the preview, the
       menu covering the page stops it, and the link leaves the tree. Clicking the thumbnail
       still opens the video;
@@ -267,7 +267,7 @@ class OpenCVDisplay:
         time.sleep(0.15)  # let the window disappear so the click reaches the app below
 
     def hide_status(self):
-        """Keep the status panel out of screenshots (it was framed in the menu in live test 14)."""
+        """Keep the status panel out of screenshots (it was framed in the menu once)."""
         if self._before_capture is not None:
             self._before_capture()
         try:

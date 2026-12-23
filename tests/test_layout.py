@@ -24,7 +24,7 @@ def test_looking_at_a_video_card_shows_the_whole_screen(screen):
 
 
 def test_buttons_on_a_short_and_an_image_viewer_x_stay_selectable(screen):
-    """Live test 37: the comment button of a Short and the X closing Google's image viewer
+    """Seen in use: the comment button of a Short and the X closing Google's image viewer
     were never offered - they lie on (or just above) big cards."""
     short = Target(130, 130, 840, 890, CARD, "short")
     side = [
@@ -42,7 +42,7 @@ def test_buttons_on_a_short_and_an_image_viewer_x_stay_selectable(screen):
 
 
 def test_small_link_next_to_a_video_does_not_magnify(screen):
-    """Live test 19: the gaze landed on a channel link under a video; magnifying hid the video."""
+    """Seen in use: the gaze landed on a channel link under a video; magnifying hid the video."""
     video = card(120, 160)
     channel = Target(130, 500, 330, 530, "link", "channel")  # just below the card
     plan = layout.plan_page([video, card(536, 160)], [channel], 230, 515, screen, ASPECT, CFG)
@@ -51,7 +51,7 @@ def test_small_link_next_to_a_video_does_not_magnify(screen):
 
 
 def test_lone_big_card_does_not_hide_the_small_tabs(screen):
-    """Live test 24, a channel page: one wide featured video under the "Videos" / "Shorts"
+    """Seen in use, a channel page: one wide featured video under the "Videos" / "Shorts"
     tabs. The gaze fell on the video, the menu showed only it, and the tabs were unreachable."""
     featured = Target(95, 490, 1335, 712, "card")
     tabs = [Target(110 + 130 * i, 395, 220 + 130 * i, 435, "tab", n) for i, n in enumerate("ABCD")]
@@ -62,7 +62,7 @@ def test_lone_big_card_does_not_hide_the_small_tabs(screen):
 
 
 def test_shop_grid_of_product_links_does_not_magnify(screen):
-    """Live test 25: product pictures are square, so no video cards are found; the products
+    """Seen in use: product pictures are square, so no video cards are found; the products
     are big links (with a small heart button on each)."""
     products = [
         Target(300 + 330 * c, 250 + 400 * r, 600 + 330 * c, 610 + 400 * r, "link", "p")
@@ -76,7 +76,7 @@ def test_shop_grid_of_product_links_does_not_magnify(screen):
 
 
 def test_file_explorer_folders_next_to_big_file_cards(screen):
-    """Live test 28: three big "Recommended" file cards made File Explorer a card page, so
+    """Seen in use: three big "Recommended" file cards made File Explorer a card page, so
     the folders on the left (Downloads) were never offered."""
     files = [Target(480 + 520 * i, 410, 960 + 520 * i, 820, "list_item", "file") for i in range(3)]
     folders = [Target(80, 300 + 70 * i, 300, 350 + 70 * i, "tree_item", "folder") for i in range(8)]
@@ -89,7 +89,7 @@ def test_file_explorer_folders_next_to_big_file_cards(screen):
 
 
 def test_file_name_fields_are_not_search_boxes(screen):
-    """Live test 30: File Explorer exposes each file name as an edit field inside its row;
+    """Seen in use: File Explorer exposes each file name as an edit field inside its row;
     selecting it opened the keyboard instead of the file."""
     rows = [Target(500, 600 + 40 * i, 1500, 636 + 40 * i, "list_item", "file") for i in range(5)]
     names = [Target(560, r.top + 4, 900, r.bottom - 4, "edit", "name") for r in rows]
@@ -101,7 +101,7 @@ def test_file_name_fields_are_not_search_boxes(screen):
 
 
 def test_gap_between_card_rows_does_not_magnify(screen):
-    """Live test 20: "I told you not to magnify the YouTube home page"."""
+    """User feedback: "I told you not to magnify the YouTube home page"."""
     grid = [card(120 + 416 * c, 160 + 440 * r) for r in range(2) for c in range(3)]
     small = [Target(700, 515, 760, 545, "link", "chip")]  # something small between the rows
     plan = layout.plan_page(grid, small, 730, 530, screen, ASPECT, CFG)
@@ -109,7 +109,7 @@ def test_gap_between_card_rows_does_not_magnify(screen):
 
 
 def test_search_box_stays_selectable_on_the_card_page(screen):
-    """Live test 20: without zoom the search box was not a block, so no keyboard."""
+    """Seen in use: without zoom the search box was not a block, so no keyboard."""
     grid = [card(120 + 416 * c, 260 + 440 * r) for r in range(2) for c in range(3)]
     search = Target(600, 20, 1300, 60, "combobox", "Search")
     icon = Target(20, 20, 60, 60, "button", "menu")
@@ -135,7 +135,7 @@ def test_far_away_video_does_not_stop_the_zoom(screen):
 
 
 def test_looking_at_small_controls_magnifies_the_area(screen):
-    """Live test 15: the player's settings and subtitles buttons could not be pressed."""
+    """Seen in use: the player's settings and subtitles buttons could not be pressed."""
     controls = [Target(1500 + 50 * i, 900, 1540 + 50 * i, 940, "button", f"c{i}") for i in range(5)]
     far = Target(100, 100, 140, 140, "button", "far away")
     plan = layout.plan_page([], [*controls, far], 1600, 920, screen, ASPECT, CFG)

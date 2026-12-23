@@ -1,4 +1,4 @@
-"""Choosing the webcam: a friend's USB camera was not camera 0 (live test 33)."""
+"""Choosing the webcam: a friend's USB camera was not camera 0."""
 
 import numpy as np
 import pytest

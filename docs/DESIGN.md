@@ -1,7 +1,8 @@
 # Design decisions
 
-Gaze Mouse was designed together with its first user, in 17 live tests over five days. Each
-test was logged (gaze numbers and event timings only) and followed by feedback. This document
+Gaze Mouse was designed together with its first user, in more than 40 live tests over twelve
+days, and then tried by a second person who had never seen it. Each test was logged (gaze
+numbers and event timings only) and followed by feedback. This document
 records what was tried, what the user said, and what changed - the reasons behind the values in
 [`config.py`](../src/gaze_mouse/config.py).
 

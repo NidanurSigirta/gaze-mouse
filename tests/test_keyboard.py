@@ -82,7 +82,7 @@ def key(kb, ch):
 
 
 def test_near_a_key_edge_the_letter_of_a_known_word_wins():
-    """Live test 34: 18 % of letters were deleted right after typing (the neighbour key)."""
+    """Seen in use: 18 % of letters were deleted right after typing (the neighbour key)."""
     kb = GazeKeyboard(1920, 1080, text="mer")  # "merhaba": h comes next
     h, g, j = key(kb, "h"), key(kb, "g"), key(kb, "j")
     x0, y0, x1, y1 = kb.items[g].rect

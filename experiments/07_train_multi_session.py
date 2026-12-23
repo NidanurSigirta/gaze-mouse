@@ -2,7 +2,7 @@
 Experiment 07 - Training on several sessions
 ============================================
 Problem: a model trained on one session drifted by up to 27 cm on another day / another
-sitting position (live test 4). Attempted fix: train on ALL calibration recordings,
+sitting position. Attempted fix: train on ALL calibration recordings,
 made in different sitting and head positions.
 
 Realistic measurement, "leave one session out": the model is trained without that session

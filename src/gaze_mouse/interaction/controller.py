@@ -235,7 +235,7 @@ class Controller:
     def _sticky_hit(self, x: float, y: float) -> int | None:
         """The item being dwelt on keeps the gaze until it is clearly elsewhere.
 
-        Live test 25: "typing is hard, it keeps sliding until it stops on the letter I want".
+        User feedback: "typing is hard, it keeps sliding until it stops on the letter I want".
         Keys are ~2.5 cm and the gaze wanders ~1 cm, so it crossed into the neighbouring key
         and restarted the ring. Now the current item extends by half its size (at most
         ``sticky_max_px``) for as long as it is being dwelt on."""
@@ -282,7 +282,7 @@ class Controller:
         self.display.update_menu(self.menu.render(self.highlight, state.progress))
 
     def _close(self, now: float) -> None:
-        if self.talk_quiet:  # back to the page: its sound comes back (live test 30)
+        if self.talk_quiet:  # back to the page: its sound comes back
             self.desktop.quiet(False)
             self.talk_quiet = False
         self.display.close_menu()
@@ -306,7 +306,7 @@ class Controller:
         x0, y0, x1, y1 = item.rect
         # On a big block (video card) the eye looks at the picture, not the centre. A letter key
         # (3.1 cm tall) is looked at in the middle, where the letter is; keys were never learned
-        # from before live test 34 only because they were 1 mm over the limit.
+        # from older versions only because they were 1 mm over the limit.
         is_letter = isinstance(self.menu, GazeKeyboard) and item.kind == "char"
         if max(x1 - x0, y1 - y0) > lc.max_block_cm * s.px_per_cm and not is_letter:
             return None
@@ -371,7 +371,7 @@ class Controller:
                 ev["gone"] = True
                 msg = i18n.text("target_gone", self.cfg.language)
             else:
-                # Live test 28: "the CV did not open" - File Explorer selects a file on a click
+                # User feedback: "the CV did not open" - File Explorer selects a file on a click
                 double = (
                     t.kind == "list_item"
                     and mc.double_click_explorer
@@ -433,7 +433,7 @@ class Controller:
         item = self.menu.items[idx]
         if item.kind == "backspace" and self.last_key_step is not None:
             # The letter just typed was the wrong one: what was learned from it pointed the
-            # wrong way, so it is taken back (live test 34)
+            # wrong way, so it is taken back
             self.learned = self.learned - self.last_key_step
             self.corr.nudge(-self.last_key_step)
         before = self.learned

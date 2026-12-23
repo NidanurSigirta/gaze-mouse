@@ -14,7 +14,7 @@ yazılır; **konuşma panosuyla sesli konuşulur ve yardım çağrılır**. Ek d
 
 | Blok menüsü | Göz klavyesi | Görev çubuğu |
 |---|---|---|
-| ![Blok menüsü](docs/menu_cards.png) | ![Göz klavyesi](docs/eye_keyboard.png) | ![Görev çubuğu](docs/menu_taskbar.png) |
+| ![Blok menüsü](docs/images/menu_cards.png) | ![Göz klavyesi](docs/images/eye_keyboard.png) | ![Görev çubuğu](docs/images/menu_taskbar.png) |
 
 ## Ne yapabiliyor?
 
