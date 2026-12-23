@@ -24,11 +24,20 @@ class FakeVolume:
         self.muted = value
 
 
+class FakeProcess:
+    def __init__(self, name):
+        self._name = name
+
+    def name(self):
+        return self._name
+
+
 class FakeSession:
-    def __init__(self, pid, muted=0, state=0):
+    def __init__(self, pid, muted=0, state=0, program="chrome.exe"):
         self.ProcessId = pid
         self.SimpleAudioVolume = FakeVolume(muted)
         self.State = state
+        self.Process = FakeProcess(program)
 
 
 def test_music_playing_in_another_program_is_noticed():
@@ -66,6 +75,14 @@ def test_alarm_mutes_every_other_program_and_can_restore_them():
         vol.SetMute(was, None)
     assert browser.SimpleAudioVolume.muted == 0
     assert player.SimpleAudioVolume.muted == 1  # was muted before: stays muted
+
+
+def test_a_screen_recorder_is_not_muted():
+    """Demo recording: the talk board was silent in the video - OBS records the speakers
+    through an audio session of its own, and muting it muted the recording."""
+    obs, browser = FakeSession(40, program="obs64.exe"), FakeSession(20)
+    mute_others([obs, browser], own_pid=10)
+    assert obs.SimpleAudioVolume.muted == 0 and browser.SimpleAudioVolume.muted == 1
 
 
 def test_a_broken_session_is_skipped():

@@ -94,12 +94,26 @@ def siren_wav(cycles: int = 2, rate: int = 22050) -> bytes:
     return buf.getvalue()
 
 
+# Screen recorders capture the speakers through an audio session of their own: muting it made
+# the talk board silent in the demo video (the phrases and the alarm were not recorded).
+RECORDERS = frozenset(
+    {"obs64.exe", "obs32.exe", "obs.exe", "gamebar.exe", "gamebarftserver.exe", "sharex.exe", "bdcam.exe"}
+)
+
+
+def _program(session) -> str:
+    with contextlib.suppress(Exception):
+        return session.Process.name().lower()
+    return ""
+
+
 def mute_others(sessions, own_pid: int) -> list:
-    """Mute the audio sessions of other programs; returns what to restore."""
+    """Mute the audio sessions of other programs, screen recorders excepted; returns what to
+    restore."""
     muted = []
     for s in sessions:
         try:
-            if s.ProcessId == own_pid:
+            if s.ProcessId == own_pid or _program(s) in RECORDERS:
                 continue
             vol = s.SimpleAudioVolume
             muted.append((vol, vol.GetMute()))
