@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - 2026-12-19
+## [1.0.0] - 2026-12-23
 
 First complete release: everything a person needs to use the computer, talk and call for help
 with the eyes, installed with a double click.

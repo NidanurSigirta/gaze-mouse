@@ -2,154 +2,175 @@
 
 [![CI](https://github.com/NidanurSigirta/gaze-mouse/actions/workflows/ci.yml/badge.svg)](https://github.com/NidanurSigirta/gaze-mouse/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
-![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-lightgrey)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **Hands-free computer control with an ordinary webcam.**
-A free, open-source accessibility tool for people who cannot use their hands
-(paralysis, ALS, spinal cord injury): move the cursor with your eyes, select by looking,
-type with an eye keyboard, and **speak out loud or call for help** with a talk board.
-No extra hardware.
+
+A free, open-source accessibility tool for people who cannot use their hands (paralysis, ALS,
+spinal cord injury). Move the cursor with your eyes, select by looking, type with an eye
+keyboard, and **say everyday needs out loud or call for help** with a talk board. No extra
+hardware, no internet connection, no camera images stored.
 
 🇹🇷 [Türkçe README](README.tr.md)
 
-> **Status:** working prototype, used for **2.5 hours over 26 live sessions** by its first user:
-> browsing YouTube and a shop, switching apps, searching Google and YouTube by typing with the
-> eyes - **with the eyes only**. A multi-user study is in progress ([protocol](docs/USER_STUDY.md)).
+<!-- DEMO VIDEO: on github.com, edit this file and drag the demo video here, or paste a YouTube link. -->
 
-<!-- Demo: docs/demo.gif (recorded without the camera image, see docs/DEMO.md) -->
-
-| Block menu: the page itself, every clickable thing framed | Eye keyboard |
+| Block menu: the page itself, every clickable thing framed | Eye keyboard with word suggestions |
 |---|---|
 | ![Block menu on a video page](docs/images/menu_cards.png) | ![Eye keyboard](docs/images/eye_keyboard.png) |
 | **Taskbar: apps as big tiles, plus volume** | |
-| ![Taskbar tiles](docs/images/menu_taskbar.png) | *Pictures drawn from synthetic pages ([experiment 08](experiments/08_readme_figures.py)). The ring in the corner fills while you look.* |
+| ![Taskbar tiles](docs/images/menu_taskbar.png) | *Drawn from synthetic pages ([experiment 08](experiments/08_readme_figures.py)). The ring in the corner fills while you look; when it is full, the block is selected.* |
+
+## Highlights
+
+- **1.47 cm** median gaze error with a laptop webcam, on dots the model never saw.
+- **4 hours of real use in 52 sessions**: browsing YouTube, shops and WhatsApp, switching apps,
+  searching Google by typing with the eyes - with the eyes only.
+- **A second person**, who had never seen the program, set it up and used it in their first
+  6 minutes at the same speed as the first user's average.
+- **212 tests** that drive the whole interaction with a simulated user, CI on Python 3.10-3.12.
+- **Designed with its user**: more than 40 live tests, each logged and followed by feedback;
+  every rule is explained in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Why?
 
 Commercial eye trackers that let people use a computer with their eyes are expensive and not
-available everywhere. Almost every laptop has a webcam. This project tries to meet the same
-need **without extra hardware and at no cost**, and measures honestly how far that gets.
+available everywhere. Almost every laptop has a webcam. This project tries to meet the same need
+**without extra hardware and at no cost**, and measures honestly how far that gets.
 
 ## What it does
 
 | | |
 |---|---|
 | **Cursor** | follows your gaze; a fixation lock keeps it still while you read |
-| **Menu** | close your eyes for ~0.6 s: the screen itself is shown with every clickable thing as a framed block |
-| **Select** | look at a block and wait 2 s (a ring fills). No blinking needed |
-| **Zoom by size** | on pages of cards (videos, shop products) nothing is magnified; around small things (buttons, links, player controls) the screen is magnified 1.6x |
+| **Menu** | close your eyes for ~0.6 s: the screen itself is shown, every clickable thing framed as a block |
+| **Select** | look at a block and wait (a ring fills). No blinking needed |
+| **Zoom by size** | pages of cards (videos, products) are shown as they are; around small things (buttons, links, player controls) the screen is magnified 1.6× |
 | **Taskbar** | look at the taskbar: apps become big tiles, with Volume +/- and Mute; the system tray is never offered |
-| **Eye keyboard** | opens when a search box is selected; large Turkish / English keys, 1.3 s per key; the key you are looking at is "sticky", so small gaze drift does not change it; **word suggestions** complete a word after its first letters |
-| **Talk board** | *Talk* in the menu: big phrase tiles ("I'm thirsty", "I'm in pain", ...) spoken out loud with the Windows voice, at full volume whatever the volume setting, with videos and music paused while the board is open; *Type, speak* says a typed sentence; a family can put the person's own phrases in `phrases.txt` in the profile folder |
-| **Help alarm** | the two-tone ambulance call and "I need help" spoken, on a red screen that never closes by itself; a playing video or song is paused, other programs are muted and the volume goes to 100 % until *Stop*, then everything is put back |
-| **Safe clicks** | a button that disappeared while the menu was open (an ad's *Skip*) is not clicked |
+| **Eye keyboard** | opens when a text field is selected; large Turkish / English keys; the key you look at is "sticky", so small gaze drift does not change it; **word suggestions** complete a word after its first letters |
+| **Talk board** | big phrase tiles ("I'm thirsty", "I'm in pain", ...) spoken out loud with the Windows voice at full volume, background media paused; *Type, speak* says a typed sentence; a family can add the person's own phrases in `phrases.txt` |
+| **Help alarm** | a red screen, the two-tone ambulance call and "I need help" spoken; music is paused and other programs muted until *Stop* is selected, then everything is put back |
+| **Safe clicks** | just before clicking, the element is looked up again: a button that vanished (an ad's *Skip*) is never clicked, a link that moved is clicked where it is now |
 | **Self-correcting** | every selection nudges the calibration towards where you really look |
-| **Follows your posture** | calibration teaches the model head movement; if you sit differently, the menu offers a 15 s recalibration |
+| **Follows your posture** | if you sit differently, the menu offers a 15-second recalibration |
+
+## How it works
+
+```mermaid
+flowchart TB
+    subgraph tracking["tracking/ · where is the user looking?"]
+        direction LR
+        CAM[Webcam] --> FM[MediaPipe Face Mesh<br/>478 landmarks + irises]
+        FM --> FE[16 eye and head features] --> RM[Personal ridge model]
+        RM --> SC[9-dot session correction] --> FS[Fixation stabiliser]
+        FM --> BL[Blink detector]
+    end
+    subgraph targets["targets/ · what can be clicked?"]
+        direction LR
+        UIA[Windows UI Automation] --> LY[Menu layout and zoom]
+        VC[Video cards in the screenshot<br/>OpenCV] --> LY
+    end
+    subgraph interaction["interaction/ · what should happen?"]
+        direction LR
+        CT[Controller<br/>pure logic] <--> DW[Dwell selection]
+    end
+    subgraph ui["ui/ · what the user sees"]
+        direction LR
+        MN[Block menu] ~~~ KB[Eye keyboard] ~~~ TB[Talk board]
+    end
+    tracking -->|gaze point · eye closure| interaction
+    targets -->|clickable blocks| interaction
+    interaction <--> ui
+    interaction -->|click · scroll · keys · speech| DK[Windows desktop]
+```
+
+1. **MediaPipe Face Mesh** finds 478 face points per frame, irises included.
+2. [`tracking/features.py`](src/gaze_mouse/tracking/features.py) turns them into 16 features: iris
+   position relative to the eye corners and lids, eye openness, head position and rotation.
+3. A personal **ridge regression** maps the features to a screen point
+   ([`tracking/model.py`](src/gaze_mouse/tracking/model.py)); a regularised 9-dot affine
+   correction adapts it to the day's sitting position
+   ([`tracking/correction.py`](src/gaze_mouse/tracking/correction.py)).
+4. When the menu opens, clickable elements come from **Windows UI Automation**
+   ([`targets/uia.py`](src/gaze_mouse/targets/uia.py)). Video thumbnails are often missing from
+   that tree, so video cards are also found **in the screenshot** with OpenCV
+   ([`targets/vision.py`](src/gaze_mouse/targets/vision.py)).
+5. [`targets/layout.py`](src/gaze_mouse/targets/layout.py) decides what the menu shows and whether
+   to magnify.
+6. The [`Controller`](src/gaze_mouse/interaction/controller.py) holds the whole interaction as
+   pure logic: it talks to the desktop and the display only through two small protocols
+   ([`interaction/desktop.py`](src/gaze_mouse/interaction/desktop.py)), so the tests replace them
+   with fakes and run without a camera or a screen.
 
 ## Results
 
-All numbers come from the experiments in [`experiments/`](experiments) and from logged live
-sessions (gaze numbers and event timings only).
+All numbers come from the [experiments](experiments) and from logged live sessions (gaze
+numbers and event timings only).
 
-**Gaze accuracy** - ordinary laptop webcam (720p, 30 fps), 15.6" screen, on 12 test dots the model
-never trained on:
+**Gaze accuracy** - laptop webcam (720p, 30 fps), 15.6" screen, 12 test dots the model never
+trained on ([experiment 03](experiments/03_train_evaluate.py)):
 
 | Measure | Result |
 |---|---|
 | Median gaze error | **1.47 cm** (~4 % of the screen width) |
 | 90 % of errors below | 2.09 cm |
 | Horizontal / vertical median error | 0.83 cm / 1.09 cm |
-| Double-blink detection | 3/3 caught, 0 false alarms |
 
 ![Predictions on unseen test dots](docs/images/exp03_test_predictions.png)
 
-*Green: the dot looked at; blue: model predictions (mean of the last 10 frames).*
+*Green: the dot looked at; blue: model predictions; red: the error.*
 
-Models compared (median error, cm). With little data, complex models overfit:
+With little data, complex models overfit (median error, cm):
 
 | Training data | Linear ridge | Polynomial ridge (2nd degree) | Kernel ridge (RBF) |
 |---|---|---|---|
 | 20-dot grid only | 1.89 | 4.23 | 4.14 |
 | Grid + following a moving dot | **1.47** | 1.96 | 1.50 |
 
-**A new day, a new sitting position** - leave-one-session-out over 4 recordings
+**A new day, a new sitting position** - leave-one-session-out
 ([experiment 07](experiments/07_train_multi_session.py)):
 
-| | Median error (mean of 4 sessions) |
+| | Median error |
 |---|---|
 | Model trained on the same session (upper bound) | 1.58 cm |
 | Model from other sessions, no correction | 7.64 cm |
 | **+ 9-dot calibration at session start (15 s)** | **2.23 cm** |
 
-This is why every session starts with 9 dots: head position shifts *and* scales the predictions,
-and a regularised affine correction fixes both.
+Head position shifts *and* scales the predictions; a regularised affine correction fixes both.
+That is why every session starts with 9 dots.
 
-**Live use** - all 26 sessions, 154 minutes (`gaze-mouse report`):
+**Why a menu instead of clicking where you look?** With that error, clicking directly hits the
+intended target **8 %** of the time on a real page, snapping to the nearest target 23 %,
+zooming 54 % ([experiment 06](experiments/06_snap_simulation.py)). Hence the block menu.
 
-| Calibration error | Selections | Time per selection | Menus closed by timeout | Time per letter | Deletes per letter |
-|---|---|---|---|---|---|
-| 2.18 cm | 527 | 5.4 s | 2 % | 3.4 s | 0.31 |
+**Live use** (`gaze-mouse report`, anonymous):
 
-The interface kept improving with each test. The longest session (17.8 min) made 75 menu
-selections at 4.6 s each; after the keyboard keys became sticky, the last session typed two
-searches at **2.3 s per letter with no deletions** (before: 3.7 s, 0.43 deletes per letter).
+| Person | Sessions | Minutes | Session calibration | Selections | Time per selection | Time per letter | Deletes per letter |
+|---|---|---|---|---|---|---|---|
+| First user, all sessions | 52 | 245 | 2.04 cm | 932 | 4.7 s | 2.8 s | 0.29 |
+| Second person, first session | 1 | 6 | 1.90 cm | 18 | 4.4 s | 3.1 s | 0.08 |
 
-Why so much effort on the interface? [Experiment 06](experiments/06_snap_simulation.py) simulated
-clicking real page targets with the measured gaze error: **direct clicking hits the right target
-only 8 % of the time**, snapping to the nearest target 23 %, zooming 54 %. Hence the block menu.
-
-## How it works
-
-```mermaid
-flowchart LR
-    A[Webcam] --> B[MediaPipe Face Mesh<br/>478 landmarks]
-    B --> C[16 eye + head features]
-    C --> D[Personal ridge model]
-    D --> E[9-dot session correction]
-    E --> F[Fixation stabiliser]
-    F --> G((Cursor))
-    B --> H[Blink detector] -->|long closure| I[Block menu]
-    S[Screenshot] --> J[Video cards<br/>OpenCV]
-    U[Windows UI Automation] --> K[Clickable elements]
-    J --> I
-    K --> I
-    I -->|dwell| L[Click / scroll / back / eye keyboard]
-```
-
-1. **MediaPipe Face Mesh** finds 478 face points per frame, irises included.
-2. [`tracking/features.py`](src/gaze_mouse/tracking/features.py) turns them into 16 features: iris position
-   relative to the eye corners and lids, eye openness, head position and rotation.
-3. A personal **ridge regression** maps the features to a screen point; a 9-dot affine
-   correction adapts it to the day's sitting position.
-4. When the menu opens, clickable elements come from **Windows UI Automation**
-   ([`targets/uia.py`](src/gaze_mouse/targets/uia.py)); YouTube thumbnails are not in that tree,
-   so video cards are found **in the screenshot** with OpenCV
-   ([`targets/vision.py`](src/gaze_mouse/targets/vision.py)).
-5. [`targets/layout.py`](src/gaze_mouse/targets/layout.py) decides what the menu shows and whether
-   to magnify; [`interaction/dwell.py`](src/gaze_mouse/interaction/dwell.py) implements dwell selection.
-
-**Designed with its user.** Every interaction rule came out of a live test and the user's feedback -
-for example "constantly closing my eyes is exhausting" led to dwell selection, and
-"I select the search box but can't type" led to the eye keyboard. The full history is in
-[docs/DESIGN.md](docs/DESIGN.md).
+The second person's first session also found a bug the first user never hit: they looked at
+video **thumbnails**, whose link only exists while YouTube's hover preview plays. It was measured
+on the page and fixed the same day ([DESIGN.md](docs/DESIGN.md)).
 
 ## Quick start
 
-**Easiest - no Python needed:** download `GazeMouse-<version>-windows.zip` from the
-[latest release](https://github.com/NidanurSigirta/gaze-mouse/releases/latest), unzip it and
-double-click **`GazeMouse.exe`**. The first time it asks you to look at dots twice (~2 min each);
-after that it starts directly. `OKU-BENI.txt` inside explains everything in Turkish. Windows may
-warn that the program is not signed: *More info* → *Run anyway*.
+Needs Windows 10/11, a webcam and [Python 3.10-3.12](https://www.python.org/downloads/) (tick
+*Add python.exe to PATH* when installing).
 
-**From source** (Windows 10/11, [Python 3.10-3.12](https://www.python.org/downloads/), a webcam):
-download the project ([ZIP](https://github.com/NidanurSigirta/gaze-mouse/archive/refs/heads/master.zip)
-or `git clone`), then double-click
+1. Download the project ([ZIP](https://github.com/NidanurSigirta/gaze-mouse/archive/refs/heads/master.zip))
+   and unzip it.
+2. Double-click **`install.bat`** - once; it installs everything into a private `.venv` and
+   offers a desktop shortcut.
+3. Double-click **`start.bat`** - every time. The first time it asks you to look at dots twice
+   (~2 minutes each); after that, 15 seconds of dots and you are in. **F8** pauses, **F9** quits.
 
-1. **`install.bat`** - once; installs everything into a private `.venv` and offers a desktop shortcut.
-2. **`start.bat`** - every time: the same as `GazeMouse.exe`. F8 pause, F9 quit.
+Good light on your face matters more than anything else.
 
-**From the command line:**
+<details>
+<summary>Command line</summary>
 
 ```bash
 git clone https://github.com/NidanurSigirta/gaze-mouse.git
@@ -159,65 +180,68 @@ pip install -e .
 
 gaze-mouse setup            # first use: 2 calibrations (~2 min each) + training
 gaze-mouse run              # 15 s of dots, then use it. F8 pause, F9 quit
+gaze-mouse report           # anonymous summary of all sessions
 ```
 
-`gaze-mouse calibrate` adds one more recording and `gaze-mouse train` retrains - more recordings
-on different sittings make the model more robust.
+- Several people on one computer: add `--profile NAME` to each command (or `start.bat NAME`).
+- `--lang en` switches the on-screen text to English.
+- `gaze-mouse calibrate` adds a recording and `gaze-mouse train` retrains; recordings made in
+  different sitting positions make the model more robust.
+- `gaze-mouse run --show-gaze` draws a small ring where you look, for demo recordings
+  ([how to record without your face](docs/DEMO.md)).
 
-Several people on one computer: add `--profile NAME` to each command (or `start.bat NAME`) -
-everyone gets their own model. `--lang en` switches the on-screen text to English. `gaze-mouse report` prints an
-anonymous summary of all sessions.
+</details>
+
+## Project structure
+
+```
+src/gaze_mouse/
+  tracking/      camera, features, model, session correction, filters, blinks, posture
+  targets/       UI Automation, video cards in screenshots, menu layout and zoom
+  interaction/   controller (pure logic), dwell selection, desktop adapter, speech, live app
+  ui/            block menu, eye keyboard, word suggestions, talk board, calibration screens
+  cli.py         gaze-mouse setup | run | calibrate | train | report | start | export | import | selftest
+tests/           212 tests on synthetic pages and faces, with a simulated user
+experiments/     the measurements behind the design, one question each (see its README)
+docs/            design decisions, user-study protocol, demo guide, figures
+packaging/       PyInstaller recipe for a portable GazeMouse.exe
+```
 
 ## Development
 
 ```bash
 pip install -e ".[dev]"
 pre-commit install          # ruff lint + format before every commit
-pytest --cov                # 177 tests, ~70 s, no camera or screen needed
+pytest                      # 212 tests, ~1 min, no camera or screen needed
 ```
 
 The tests run on synthetic data: pages drawn like YouTube (grids, Shorts, a watch-page sidebar,
 rows cut off by the taskbar) and synthetic face landmarks. A simulated user with realistic gaze
 noise drives the whole interaction - open the menu, select the search box, type, search - through
-fake desktop and display objects. CI runs lint and the tests on Python 3.10-3.12 for every push.
+fake desktop and display objects. CI runs lint and tests on Python 3.10, 3.11 and 3.12.
 
-**Releases are automatic:** pushing a version tag (`git tag v1.0.0 && git push origin v1.0.0`)
-runs the tests, builds `GazeMouse.exe` with PyInstaller
-([recipe](packaging/GazeMouse.spec)), runs `GazeMouse.exe selftest` - which loads MediaPipe,
-the model, the menus, UI Automation and the voice without a camera - and publishes the zip on
-the Releases page ([workflow](.github/workflows/release.yml)). The self-test exists because the
-first build crashed on a module MediaPipe loads only when the camera starts.
-
-```
-src/gaze_mouse/
-  tracking/      camera, features, blink detection, filters, session correction, model
-  targets/       UI Automation, card detection in screenshots, menu layout decisions
-  ui/            block menu, eye keyboard, word suggestions, talk board, calibration screens
-  interaction/   dwell selection, controller (pure logic), desktop adapters, speech, live app
-  cli.py         gaze-mouse start | setup | calibrate | train | run | export | import | report | selftest
-packaging/       PyInstaller recipe for GazeMouse.exe
-experiments/     numbered experiments behind every number above
-tests/           unit and end-to-end tests with synthetic data
-docs/            design history, user-study protocol, demo guide, figures
-```
+**Portable build:** pushing a version tag (`git tag v1.0.0 && git push origin v1.0.0`) makes the
+[release workflow](.github/workflows/release.yml) run the tests, build `GazeMouse.exe` with
+PyInstaller, run `GazeMouse.exe selftest` (it loads MediaPipe, the model, the menus, UI
+Automation and the voice without a camera) and publish a zip that needs no Python.
 
 ## Privacy
 
 - **Camera images are never saved or shown.** Only face landmark coordinates are kept.
 - Screenshots taken for the menu stay **in memory only**.
-- **Typed text and the names of on-screen elements are never logged**; session logs contain gaze
+- **Typed text and the names of on-screen elements are never logged**; session logs hold gaze
   numbers, event kinds and timings. A test checks this.
 - Nothing is sent over the network.
 
 ## Limitations
 
-- Tested with one user so far; accuracy varies with lighting, glasses and sitting position
-  (session calibration 1.1-2.9 cm across days).
+- Tested by two people so far. Accuracy depends on light, glasses and sitting position: session
+  calibration was 1.3-3.0 cm in 9 of 10 sessions, but up to 15 cm at night in poor light.
 - Windows only (UI Automation, Win32).
-- Typing is slow (2-3.5 s per letter). Word suggestions come from a small built-in list (no
-  learning from what you type, by design); they have not been measured in a live session yet.
-- Elements a website does not expose to accessibility (some pop-up close buttons) cannot be
-  offered; video cards are found in the screenshot instead.
+- Typing is slow (~3 s per letter). Word suggestions come from a small built-in list, by design
+  without learning from what you type.
+- Elements a website does not expose to accessibility (some pop-up close buttons) cannot always
+  be offered.
 - The help alarm only sounds in the room: it does not call or message anyone, and it needs the
   program to be running. Do not rely on it as the only way to call for help.
 - This is a research prototype, **not a medical device**.
@@ -225,17 +249,15 @@ docs/            design history, user-study protocol, demo guide, figures
 ## Roadmap
 
 - [x] Face and iris tracking, personal calibration, accuracy measured in cm
-- [x] Multi-session model + 9-dot session correction
-- [x] Dwell selection, block menu, card detection, zoom by target size, taskbar
-- [x] Eye keyboard with sticky keys
-- [x] Taskbar tiles with volume control; safe clicks; recalibration when the posture changes
-- [x] Tests, CI, profiles for several users, anonymous reports
-- [ ] User study with several participants
-- [x] Word suggestions on the eye keyboard
-- [x] Talk board (spoken phrases, type and speak) and a help alarm
-- [ ] Measure typing speed with suggestions; frequent letters in the centre
-- [x] Double-click install and start (`install.bat`, `start.bat`)
-- [x] `GazeMouse.exe` without Python, released automatically from a version tag
+- [x] Multi-session model and 9-dot session correction
+- [x] Block menu, dwell selection, video-card detection, zoom by target size, taskbar tiles
+- [x] Eye keyboard with sticky keys and word suggestions
+- [x] Talk board and help alarm
+- [x] Install and start with a double click; portable build from a version tag
+- [ ] A user study with more participants ([protocol](docs/USER_STUDY.md))
+- [ ] Choose between the session correction and none by their measured errors (it is slightly
+      worse in ~10 % of sessions)
+- [ ] Faster typing: measure the suggestions, frequent letters in the centre
 
 ## License
 
