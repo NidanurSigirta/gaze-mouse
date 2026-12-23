@@ -71,7 +71,7 @@ def _cmd_setup(args) -> int:
         print(f"{'Kalibrasyon' if tr else 'Calibration'} {i + 1}/{args.rounds}", flush=True)
         if record(args.profile, args.lang, (i + 1, args.rounds)):
             continue
-        # Live test 33: the second round was cancelled and the first one was thrown away with it
+        # Seen in use: the second round was cancelled and the first one was thrown away with it
         if not paths.calibration_files(args.profile):
             print("Kalibrasyon iptal edildi." if tr else "Calibration was cancelled.")
             return 1

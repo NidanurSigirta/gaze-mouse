@@ -5,7 +5,7 @@ Given everything clickable on the screen and where the user was looking, decide
 * which elements become blocks, and
 * whether the menu shows the whole screen or a magnified area around the gaze.
 
-The rule (from the user, live test 16): *big things stay as they are, small things get
+The rule (from the user): *big things stay as they are, small things get
 magnified*. On YouTube a click anywhere on a large video card opens it, so the home page
 must not be magnified; the player's settings button or a comment's reply link are small
 and need magnifying.
@@ -104,7 +104,7 @@ ROW_KINDS = vision.ROW_KINDS
 def drop_cell_fields(elements: list[Target]) -> list[Target]:
     """Text fields inside a list row are the row's cells, not search boxes.
 
-    Live test 30: File Explorer shows every file name as an edit field inside the file's list
+    Seen in use: File Explorer shows every file name as an edit field inside the file's list
     item. Being the innermost element, the name was offered and selecting it opened the eye
     keyboard instead of the file. Such fields are dropped, so the row itself is the block."""
     rows = [t for t in elements if t.kind in ROW_KINDS]
@@ -135,16 +135,16 @@ def plan_page(
     pool = cards + leaves
     target = looked_at(pool, x, y, screen, cfg)
     # The gaze is 3-5 cm off on a bad day, so "the smallest element under the gaze" is often a
-    # channel link next to the video the user wanted. Live test 19: all 5 menus magnified next
+    # channel link next to the video the user wanted. Seen in use: all 5 menus magnified next
     # to video cards were closed unused; all 4 whole-screen ones led to a selection. So a big
     # target within the gaze error wins.
     reach = cfg.big_reach_cm * screen.px_per_cm
     big_near = any(is_big(t) and t.distance(x, y) <= reach for t in pool)
-    # Live test 20: "I told you not to magnify the YouTube home page" - the gaze fell in the gap
+    # User feedback: "I told you not to magnify the YouTube home page" - the gaze fell in the gap
     # between two rows of cards. Anywhere inside a grid of cards is the card page.
     # A single column (the watch page's sidebar) is not a grid: the player controls next to it
-    # must still be magnified (live test 15).
-    # Live test 25 (a flower shop): "it's a page like YouTube, but it still magnified". Product
+    # must still be magnified.
+    # Seen in use (a flower shop): "it's a page like YouTube, but it still magnified". Product
     # pictures are square, so the screenshot finds no video cards - but every product is a big
     # link in the accessibility tree. Big elements count as cards for the page decision.
     # A product link usually contains small buttons (favourite, add to cart), so it is not a
@@ -158,11 +158,11 @@ def plan_page(
     tiles = cards + links + [t for t in leaves if is_big(t) and t not in links]
     columns = len({round(c.left / (2 * reach)) for c in tiles})
     in_grid = len(tiles) >= cfg.grid_min_cards and columns >= 2 and _inside(_bounds(tiles), x, y, reach)
-    # Live test 24: a lone big card (a channel's featured video, the video player) is not a
+    # Seen in use: a lone big card (a channel's featured video, the video player) is not a
     # card page. Showing only it hid the small "Videos" / "Shorts" tabs above it: 5 menus in a
     # row were closed unused. With one card the usual zoom applies (the card stays a block).
     card_page = len(tiles) >= cfg.card_page_min_cards
-    # Live test 28 (File Explorer): three big "Recommended" file cards made the whole window a
+    # Seen in use (File Explorer): three big "Recommended" file cards made the whole window a
     # card page, so the folders on the left ("Downloads") were never offered. Gaze clearly
     # outside the area of the cards is not on the card page - unless it is on a big target.
     target_big = target is not None and is_big(target)
@@ -170,8 +170,8 @@ def plan_page(
         card_page = _inside(_bounds(tiles), x, y, cfg.outside_cards_cm * screen.px_per_cm)
     if card_page and (big_near or in_grid or target_big):
         # Big target (video card, playing preview): whole screen, every big thing is a block.
-        # Text fields stay selectable: live test 20 could not reach the search box any more.
-        # Live test 37: buttons near the gaze stay selectable too (a Short's like / comment /
+        # Text fields stay selectable: the user could not reach the search box any more.
+        # Seen in use: buttons near the gaze stay selectable too (a Short's like / comment /
         # share column, the X that closes Google's image viewer); where one lies on a card,
         # the smaller block wins (``hit_test``), so the rest of the card still opens the video.
         near_buttons = [

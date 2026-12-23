@@ -50,7 +50,7 @@ def test_half_visible_row_is_left_out(rng, y0, what_is_cut):
 
 
 def test_cards_separated_by_a_narrow_gap_stay_separate(rng):
-    """Channel shelves have only ~8 px between cards (live test 11)."""
+    """Channel shelves have only ~8 px between cards."""
     shot, _thumbs = youtube_grid(rng, cols=4, rows=1, tw=380, th=214, gap_x=8)
     cards = vision.detect_cards(shot, max_y=1020)
     assert len(cards) == 4
@@ -63,7 +63,7 @@ def test_dark_thumbnail_is_found_through_the_grid(rng):
 
 
 def test_each_short_is_its_own_card(rng):
-    """Live test 10: of 5 Shorts only 3 were framed, and two in one frame."""
+    """Seen in use: of 5 Shorts only 3 were framed, and two in one frame."""
     shot, thumbs = shorts_row(rng, n=5)
     cards = vision.detect_cards(shot, max_y=1020)
     assert centres(cards) == expected(thumbs)
@@ -71,7 +71,7 @@ def test_each_short_is_its_own_card(rng):
 
 @pytest.mark.parametrize("gap", [3, 4, 6])
 def test_shorts_shelf_in_the_sidebar_is_split(rng, gap):
-    """Live test 21: three Shorts ~4 px apart above the watch-page sidebar were one block."""
+    """Seen in use: three Shorts ~4 px apart above the watch-page sidebar were one block."""
     shot, _ = sidebar_list(rng, n=2, y0=640)
     thumbs = []
     for i in range(3):
@@ -109,7 +109,7 @@ def test_visible_rejects_hidden_elements(rng):
 
 
 def test_small_popup_close_x_is_a_block():
-    """Live test 25: the 12 px X of a pop-up ("first order discount") got no frame."""
+    """Seen in use: the 12 px X of a pop-up ("first order discount") got no frame."""
     import cv2
 
     shot = blank()
@@ -176,7 +176,7 @@ def test_content_mask_thresholds(rng, thr):
 
 
 def test_a_chat_row_with_a_small_button_stays_selectable():
-    """Live test 41: WhatsApp chats could not be selected - each row holds a small menu arrow,
+    """Seen in use: WhatsApp chats could not be selected - each row holds a small menu arrow,
     so the row counted as a container and only the arrow was offered."""
     chat = Target(0, 100, 500, 172, "list_item", "chat")
     arrow = Target(460, 140, 490, 165, "button", "menu")

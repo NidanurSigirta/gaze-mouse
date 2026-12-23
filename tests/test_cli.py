@@ -52,7 +52,7 @@ def test_setup_stops_when_a_calibration_is_cancelled(data_dir, monkeypatch):
 
 
 def test_cancelled_second_round_keeps_the_first(data_dir, rng, monkeypatch, capsys):
-    """Live test 33: the second round was cancelled and the first recording was thrown away."""
+    """Seen in use: the second round was cancelled and the first recording was thrown away."""
 
     def first_only(profile, lang, round_):
         if round_[0] > 1:
@@ -67,7 +67,7 @@ def test_cancelled_second_round_keeps_the_first(data_dir, rng, monkeypatch, caps
 
 
 def test_exe_messages_and_errors_go_to_a_log_file(data_dir, monkeypatch, tmp_path, capsys):
-    """Live test 33: a friend's program failed and nothing told us why."""
+    """Seen in use: a friend's program failed and nothing told us why."""
     log = tmp_path / cli.LOG_NAME
     assert cli.run_logged(["profiles"], log) == 0
 

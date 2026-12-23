@@ -69,11 +69,11 @@ class FixationStabilizer:
 
     All settings are given in frames of a 30 fps camera but applied as *time*. Webcams drop to
     ~16 fps in some sessions; when frames were counted, the cursor then reacted half as fast
-    (live test 36: "the mouse did not move nicely at all").
+    (user feedback: "the mouse did not move nicely at all").
 
     ``time_based=False`` keeps counting frames, as before: in the menu and on the keyboard a
     steady point matters more than a fast one, and with a slow camera the median then simply
-    covers a longer time (live test 39: typing got worse with the time-based median).
+    covers a longer time (seen in use: typing got worse with the time-based median).
     """
 
     FPS = 30.0  # the frame rate the settings were tuned at

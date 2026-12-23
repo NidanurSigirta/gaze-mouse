@@ -17,7 +17,7 @@ from gaze_mouse.ui.keyboard import GazeKeyboard
 from gaze_mouse.ui.menu import BlockMenu
 
 SW, SH = 1920, 1080
-OUT = Path(__file__).resolve().parents[1] / "docs"
+OUT = Path(__file__).resolve().parents[1] / "docs" / "images"
 BG = (15, 15, 15)
 
 

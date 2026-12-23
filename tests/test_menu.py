@@ -36,7 +36,7 @@ def test_recalibrate_button_keeps_the_buttons_big():
 
 
 def test_taskbar_tiles_are_big_and_named():
-    """Live test 20: taskbar buttons (~1 cm) were too small even magnified."""
+    """Seen in use: taskbar buttons (~1 cm) were too small even magnified."""
     apps = [
         Target(600 + 56 * i, 1024, 656 + 56 * i, 1076, "button", f"App {i} - 2 windows") for i in range(16)
     ]

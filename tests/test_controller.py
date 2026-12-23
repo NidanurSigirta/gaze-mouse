@@ -80,7 +80,7 @@ def test_cursor_follows_the_gaze(screen):
 
 
 def test_menu_never_opens_by_itself(screen):
-    """Live test 7: "it should not open independently of me"."""
+    """User feedback: "it should not open independently of me"."""
     ctl, desk, _, user = setup(screen)
     for x, y in [(300, 300), (1500, 800), (960, 540)]:
         user.look(x, y, 3.0)
@@ -133,7 +133,7 @@ def test_staring_at_a_key_types_it_only_once(screen):
 
 
 def test_gaze_drifting_into_the_next_key_keeps_the_letter(screen):
-    """Live test 25: "it keeps sliding until it stops on the letter I want"."""
+    """User feedback: "it keeps sliding until it stops on the letter I want"."""
     ctl, desk, _, user = setup(screen)
     user.close_eyes(950, 270)
     user.look_at_item(kind="target")
@@ -146,7 +146,7 @@ def test_gaze_drifting_into_the_next_key_keeps_the_letter(screen):
 
 
 def test_a_deleted_letter_takes_back_what_was_learned_from_it(screen):
-    """Live test 34: a wrong key also taught the calibration the wrong way."""
+    """Seen in use: a wrong key also taught the calibration the wrong way."""
     ctl, desk, _, user = setup(screen)
     user.close_eyes(950, 270)
     user.look_at_item(kind="target")
@@ -202,7 +202,7 @@ def test_talk_board_says_a_phrase_once(screen):
 
 
 def test_background_stays_quiet_until_the_talk_board_is_left(screen):
-    """Live test 30: "right after the phrase the video sound came back - keep it off until I go
+    """User feedback: "right after the phrase the video sound came back - keep it off until I go
     back to that page"."""
     ctl, desk, _, user = setup(screen)
     open_talk_board(user)
@@ -280,7 +280,7 @@ def test_keyboard_close_button(screen):
 
 @pytest.mark.parametrize("kind, direction", [("scroll_down", "down"), ("scroll_up", "up")])
 def test_scroll_once_then_close(screen, kind, direction):
-    """Live test 7: scrolling must not repeat by itself; the page must stay readable."""
+    """Seen in use: scrolling must not repeat by itself; the page must stay readable."""
     ctl, desk, _, user = setup(screen)
     user.close_eyes(950, 270)
     user.look_at_item(kind=kind)
@@ -291,7 +291,7 @@ def test_scroll_once_then_close(screen, kind, direction):
 
 
 def test_back_focuses_the_page_first(screen):
-    """Live test 12: "back did nothing" - the key went to our own window."""
+    """User feedback: "back did nothing" - the key went to our own window."""
     _ctl, desk, _, user = setup(screen)
     user.close_eyes(950, 270)
     user.look_at_item(kind="back")
@@ -355,7 +355,7 @@ def test_selections_teach_the_calibration_offset(screen):
 
 
 def test_vanished_button_is_not_clicked(screen):
-    """Live test 21: the ad ended while the menu was open; clicking where "Skip" had been
+    """Seen in use: the ad ended while the menu was open; clicking where "Skip" had been
     paused the video."""
     skip = Target(930, 250, 1010, 290, "button", "Skip")
     ctl, desk, _, user = setup(screen, targets=(skip,))
@@ -369,7 +369,7 @@ def test_vanished_button_is_not_clicked(screen):
 
 
 def test_a_link_that_moved_is_clicked_where_it_is_now(screen):
-    """Live test 41: 5 of 9 links were refused as "gone" - the page had only shifted."""
+    """Seen in use: 5 of 9 links were refused as "gone" - the page had only shifted."""
     link = Target(930, 250, 1010, 290, "link", "news")
     ctl, desk, _, user = setup(screen, targets=(link,))
     user.close_eyes(970, 270)
@@ -382,7 +382,7 @@ def test_a_link_that_moved_is_clicked_where_it_is_now(screen):
 
 @pytest.mark.parametrize("explorer", [True, False])
 def test_files_in_file_explorer_open_with_a_double_click(screen, explorer):
-    """Live test 28: "the CV did not open" - a click only selects a file in File Explorer."""
+    """User feedback: "the CV did not open" - a click only selects a file in File Explorer."""
     cv = Target(930, 250, 1010, 290, "list_item", "file")  # small: not found as a picture card
     ctl, desk, _, user = setup(screen, targets=(cv,))
     desk.file_explorer = explorer
@@ -394,7 +394,7 @@ def test_files_in_file_explorer_open_with_a_double_click(screen, explorer):
 
 
 def test_learned_offset_is_capped(screen):
-    """Live test 20: many selections, each pushing 1 cm, moved the cursor 6.4 cm."""
+    """Seen in use: many selections, each pushing 1 cm, moved the cursor 6.4 cm."""
     ctl, _desk, _, user = setup(screen, targets=(Target(930, 250, 970, 290, "button", "OK"),))
     for _ in range(8):
         user.close_eyes(950, 270)
@@ -405,7 +405,7 @@ def test_learned_offset_is_capped(screen):
 
 
 def test_volume_tiles_change_the_volume_and_keep_the_menu(screen):
-    """Live test 22: "I wanted to turn the sound down at the bottom right"."""
+    """User feedback: "I wanted to turn the sound down at the bottom right"."""
     ctl, desk, _, user = setup(screen, targets=(Target(900, 1024, 950, 1076, "button", "Chrome"),))
     user.close_eyes(1800, 1050)  # the system tray side of the taskbar
     down = next(it for it in ctl.menu.items if it.kind == "volume_down")
@@ -452,7 +452,7 @@ def test_recalibration_replaces_the_correction(screen):
 
 
 def test_menu_offers_recalibration_only_when_asked(screen):
-    """Live test 19: the eye closure always opens the menu; recalibrating is a button in it."""
+    """Seen in use: the eye closure always opens the menu; recalibrating is a button in it."""
     ctl, desk, _, user = setup(screen)
     user.close_eyes(950, 270)
     assert "recalibrate" not in [it.kind for it in ctl.menu.items]

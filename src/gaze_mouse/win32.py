@@ -105,7 +105,7 @@ def activate_window(hwnd: int | None) -> bool:
 
     Windows blocks background programs from taking the foreground; a short Alt key press
     lifts that block. A *lone* Alt press, though, moves Chrome's keyboard focus to its menu
-    button: live test 24 typed into nothing and Enter opened Chrome's menu on the right
+    button: a test typed into nothing and Enter opened Chrome's menu on the right
     instead of searching. An unassigned key (0xE8) between Alt down and up makes the press
     not lone, so no application reacts to it.
     """

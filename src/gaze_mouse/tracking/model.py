@@ -8,7 +8,7 @@ Training uses every calibration recording of a profile (``calib_*.npz``). Record
 from different days and sitting positions make the model robust to head movement
 (experiment 07), and so does the ``head`` phase, in which the user moves the head while
 keeping the eyes on a dot. Without it the model confuses the small nods towards a dot
-with the gaze itself: live test 18 measured a 12 cm cursor jump for a 2 cm head movement.
+with the gaze itself: a test measured a 12 cm cursor jump for a 2 cm head movement.
 """
 
 from __future__ import annotations

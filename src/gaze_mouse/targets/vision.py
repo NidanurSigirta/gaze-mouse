@@ -2,7 +2,7 @@
 
 Why: the accessibility tree that ``targets.uia`` reads does not contain YouTube
 thumbnails at all, and after navigation it still reports hidden elements of the old
-page. Menus built only from it showed "pointless text without pictures" (live test 8).
+page. Menus built only from it showed "pointless text without pictures".
 Here cards are found the way the user sees them, from the pixels:
 
 1. The page background is the most frequent colour; pixels that differ from it are content.
@@ -106,7 +106,7 @@ def _find_thumbnails(mask: np.ndarray, sw: int, sh: int, min_w: int, min_h: int)
 
 
 def _split_shorts(mask: np.ndarray, x: int, y: int, w: int, h: int) -> list[tuple[int, int]]:
-    """Live test 21: Shorts on the watch-page shelf are only ~4 px apart, which the closing
+    """Seen in use: Shorts on the watch-page shelf are only ~4 px apart, which the closing
     step bridges, so three pictures became one block. Split a box at its empty columns (in
     the mask before closing) when every piece has the 9:16 to 2:3 shape of a Short and
     they are about the same width. A 16:9 picture with dark bars does not split: the bars
@@ -269,7 +269,7 @@ def visible(t: Target, mask: np.ndarray, min_fill: float = 0.003, min_px: int = 
     if x1 - x0 < 2 or y1 - y0 < 2:
         return False
     n = int(mask[y0:y1, x0:x1].sum())
-    # Live test 25: the X closing a pop-up got no frame. A thin 12 px X has fewer than 40
+    # Seen in use: the X closing a pop-up got no frame. A thin 12 px X has fewer than 40
     # visible pixels, so small elements need only 15 % of their area.
     area = (x1 - x0) * (y1 - y0)
     return n >= min(min_px, 0.15 * area) and n >= min_fill * area
@@ -291,7 +291,7 @@ def page_elements(
 
     * Elements covering a large part of the screen (page or player containers) are not blocks.
     * Containers holding another element are dropped and their children kept - except a list
-      row whose children are small (a chat in WhatsApp with its menu arrow: live test 41,
+      row whose children are small (a chat in WhatsApp with its menu arrow,
       "I could not select a chat"); the smaller block wins where they overlap.
     * An unnamed box lying over named elements (an empty frame) is dropped.
     * Near-identical boxes count once.
@@ -348,7 +348,7 @@ def build_units(
         ]
         if names:
             c.name = max(names, key=len)
-    # Buttons drawn over a card stay elements of their own: live test 37 could not reach the
+    # Buttons drawn over a card stay elements of their own: the user could not reach the
     # comment button of a Short, nor the X of Google's image viewer, which lie on the picture.
     rest = [
         t

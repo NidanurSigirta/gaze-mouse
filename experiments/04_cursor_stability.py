@@ -10,7 +10,7 @@ recorded test phase (12 dots the model never trained on) through different filte
   response : time until the cursor is within 3 cm of a new target (ms, median)
 
 Usage: python experiments/04_cursor_stability.py [path/to/calib_xxx.npz]
-Output: console table, docs/exp04_cursor_traces.png
+Output: console table, docs/images/exp04_cursor_traces.png
 """
 
 import sys
@@ -109,7 +109,7 @@ def main():
         (200, 200, 200),
         1,
     )
-    out = ROOT / "docs" / "exp04_cursor_traces.png"
+    out = ROOT / "docs" / "images" / "exp04_cursor_traces.png"
     cv2.imwrite(str(out), img)
     print("\nFigure:", out)
 

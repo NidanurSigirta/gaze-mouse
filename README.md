@@ -21,9 +21,9 @@ No extra hardware.
 
 | Block menu: the page itself, every clickable thing framed | Eye keyboard |
 |---|---|
-| ![Block menu on a video page](docs/menu_cards.png) | ![Eye keyboard](docs/eye_keyboard.png) |
+| ![Block menu on a video page](docs/images/menu_cards.png) | ![Eye keyboard](docs/images/eye_keyboard.png) |
 | **Taskbar: apps as big tiles, plus volume** | |
-| ![Taskbar tiles](docs/menu_taskbar.png) | *Pictures drawn from synthetic pages ([experiment 08](experiments/08_readme_figures.py)). The ring in the corner fills while you look.* |
+| ![Taskbar tiles](docs/images/menu_taskbar.png) | *Pictures drawn from synthetic pages ([experiment 08](experiments/08_readme_figures.py)). The ring in the corner fills while you look.* |
 
 ## Why?
 
@@ -62,7 +62,7 @@ never trained on:
 | Horizontal / vertical median error | 0.83 cm / 1.09 cm |
 | Double-blink detection | 3/3 caught, 0 false alarms |
 
-![Predictions on unseen test dots](docs/exp03_test_predictions.png)
+![Predictions on unseen test dots](docs/images/exp03_test_predictions.png)
 
 *Green: the dot looked at; blue: model predictions (mean of the last 10 frames).*
 

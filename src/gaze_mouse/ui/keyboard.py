@@ -149,7 +149,7 @@ class GazeKeyboard:
     def word_aware(self, idx: int | None, x: float, y: float) -> int | None:
         """Near the edge of a key, prefer the neighbour that continues a known word.
 
-        Live test 34: "it types the wrong key, it slides to the one next to it" - 18 % of the
+        User feedback: "it types the wrong key, it slides to the one next to it" - 18 % of the
         letters in the first user's sessions were deleted right after typing. When the gaze is
         on a letter that cannot continue the word but within ``SNAP_FRAC`` of a key's size
         from a letter that can, that letter is taken (like phone keyboards). Looking at the

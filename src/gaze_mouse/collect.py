@@ -10,7 +10,7 @@ Phases:
 * ``head`` / ``head_test`` - keep looking at a dot while moving the head slowly up and down,
   left and right, closer and farther. Without this phase the model only sees the small nods
   people make *towards* the dot, learns "head lower = looking lower", and a 2 cm change of
-  sitting position moved the cursor by 12 cm (live test 18). ``head_test`` dots are not trained on.
+  sitting position moved the cursor by 12 cm. ``head_test`` dots are not trained on.
 * ``test`` - 12 new random dots (never used for training: honest evaluation)
 * ``blink`` - "DOUBLE BLINK" cues (to evaluate blink detection)
 
@@ -68,7 +68,7 @@ NO_FACE_SWITCH_S = 4.0  # no face this long on the start screen: try the next ca
 
 
 def title_text(lang: str, round_: tuple[int, int] | None) -> str:
-    """ "CALIBRATION 2/2 (last)": live test 33, the second round looked like the first one
+    """ "CALIBRATION 2/2 (last)": in use the second round looked like the first one
     starting again, so it was cancelled."""
     title = i18n.text("collect_title", lang)
     if round_ is None or round_[1] < 2:

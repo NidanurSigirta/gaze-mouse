@@ -7,8 +7,8 @@
 
 While the talk board is open, and while the alarm rings, it is a *loud moment*
 (:class:`LoudMoment`): a playing video or song is paused, every other program is muted and the
-speakers go to 100 %; everything is put back afterwards. Live test 29: "with the volume low
-the phrases are quiet too", "the call for help is not heard over the music". Live test 30:
+speakers go to 100 %; everything is put back afterwards. User feedback: "with the volume low
+the phrases are quiet too", "the call for help is not heard over the music". Seen in use:
 "right after a phrase the video sound came back - it should stay off until I go back to that
 page", so the moment lasts as long as the board, not one phrase.
 
@@ -33,7 +33,7 @@ _VOICE_CATEGORIES = (
 )
 _LANG_IDS = {"tr": "41f", "en": "409"}  # Windows language ids (hex) as voices list them
 LOUD_VOLUME = 1.0
-# Live test 42: "it said 'anne gel' far too fast - it should be easy to understand for the
+# User feedback: "it said 'anne gel' far too fast - it should be easy to understand for the
 # person listening". Of three speeds played (0, -2, -4 on SAPI's -10..10 scale), -2 was chosen.
 SPEECH_RATE = -2
 VK_MEDIA_PLAY_PAUSE = 0xB3
@@ -74,7 +74,7 @@ TONE_S = 0.6
 def siren_wav(cycles: int = 2, rate: int = 22050) -> bytes:
     """The well-known two-tone ambulance call ("dee-daa") as WAV bytes.
 
-    Live test 30: a sweeping siren with overtones sounded "like a screeching cat". Two calm,
+    Seen in use: a sweeping siren with overtones sounded "like a screeching cat". Two calm,
     familiar notes, a soft attack and release on each, and only a light second harmonic."""
     n = int(TONE_S * rate)
     t = np.arange(n) / rate
@@ -144,7 +144,7 @@ class LoudMoment:
     """Speakers at 100 % and other programs muted; :meth:`end` puts everything back.
 
     ``pause_media``: also pause a playing video or song (the media Play/Pause key) and resume
-    it at the end. Live test 29: muting alone left YouTube paused after the alarm."""
+    it at the end. Seen in use: muting alone left YouTube paused after the alarm."""
 
     def __init__(self, pause_media: bool = False):
         self.pause_media = pause_media

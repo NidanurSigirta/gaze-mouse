@@ -27,11 +27,11 @@ from . import theme
 
 ACTIONS = ("scroll_up", "scroll_down", "back", "talk", "close")
 # Offered on top of the action column only when the user sits differently than at the
-# calibration. Live test 19: starting the recalibration by itself when the user closed the
+# calibration. Seen in use: starting the recalibration by itself when the user closed the
 # eyes to open the menu was confusing ("it says the position changed out of nowhere").
 RECALIBRATE = "recalibrate"
-# Live test 22: "I wanted to turn the sound down in the bottom right, it ignored it". The
-# system tray stays out of the menu (live test 4 clicked the network icon by mistake, and
+# User feedback: "I wanted to turn the sound down in the bottom right, it ignored it". The
+# system tray stays out of the menu (the user once clicked the network icon by mistake, and
 # Windows' volume slider is too small to drag with the eyes); the taskbar menu has its own
 # big volume tiles instead.
 VOLUME_KINDS = ("volume_up", "volume_down", "volume_mute")
@@ -198,7 +198,7 @@ class BlockMenu:
 
     # ------------------------------------------------------------ tiles (taskbar)
     def _init_tiles(self, blocks: list[Target], shot: np.ndarray, lang: str, offer_recalibration: bool):
-        """Live test 20: "I could not switch to Google". Taskbar buttons are ~1 cm wide; even
+        """User feedback: "I could not switch to Google". Taskbar buttons are ~1 cm wide; even
         magnified 1.6x they are smaller than the gaze error. As tiles they are 4-7 cm."""
         vx0, vy0, vx1, vy1 = self.view
         n = len(blocks) + len(VOLUME_KINDS)
