@@ -23,7 +23,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Image Recognition",
 ]
 dependencies = [
-    "numpy>=1.24,<2",
+    "numpy>=1.24,<3",
     "opencv-contrib-python>=4.8,<5",
     "mediapipe==0.10.21",
     "scikit-learn>=1.3",
