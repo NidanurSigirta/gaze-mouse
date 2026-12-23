@@ -15,8 +15,15 @@ def test_a_link_whose_text_changed_is_still_found():
     assert relocate(LINK, [renamed]) is renamed
 
 
+def test_a_link_under_a_larger_link_is_followed():
+    """YouTube replaces a video's links with a preview while the gaze rests on it."""
+    preview = Target(50, 50, 500, 300, "link", "")
+    assert relocate(LINK, [preview]) is preview
+    button = Target(100, 100, 300, 130, "button", "Skip")
+    assert relocate(button, [Target(50, 50, 500, 300, "button", "")]) is None
+
+
 def test_a_vanished_element_is_not_found():
     """The ad's Skip button: only the video is left under it."""
     video = Target(0, 0, 1000, 600, "group", "video")
-    other_link = Target(100, 100, 900, 400, "link", "big")  # covers the point but far larger
-    assert relocate(LINK, [video, other_link]) is None
+    assert relocate(LINK, [video]) is None

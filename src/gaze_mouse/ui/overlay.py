@@ -11,7 +11,7 @@ from __future__ import annotations
 import ctypes
 import tkinter as tk
 
-SIZE = 90
+SIZE = 56  # was 90: "a little smaller would be enough" (demo recording, live test 43)
 _KEY_COLOR = "#ff00fe"  # drawn transparent
 _GWL_EXSTYLE = -20
 _WS_EX_LAYERED, _WS_EX_TRANSPARENT = 0x00080000, 0x00000020
@@ -27,8 +27,8 @@ class GazeOverlay:
         self.root.attributes("-transparentcolor", _KEY_COLOR)
         canvas = tk.Canvas(self.root, width=SIZE, height=SIZE, bg=_KEY_COLOR, highlightthickness=0)
         canvas.pack()
-        canvas.create_oval(8, 8, SIZE - 8, SIZE - 8, outline=color, width=6)
-        canvas.create_oval(SIZE / 2 - 4, SIZE / 2 - 4, SIZE / 2 + 4, SIZE / 2 + 4, fill=color, outline=color)
+        canvas.create_oval(5, 5, SIZE - 5, SIZE - 5, outline=color, width=4)
+        canvas.create_oval(SIZE / 2 - 3, SIZE / 2 - 3, SIZE / 2 + 3, SIZE / 2 + 3, fill=color, outline=color)
         self.root.update()
         hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
         style = ctypes.windll.user32.GetWindowLongW(hwnd, _GWL_EXSTYLE)

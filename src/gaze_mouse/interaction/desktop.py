@@ -210,6 +210,8 @@ def relocate(target: Target, now: list[Target]) -> Target | None:
 
     * the same name near the old place (the nearest one, at its new place);
     * an element of the same kind covering the old click point, about as large (text changed);
+      for a link any larger link there too - demo recording: YouTube swaps a video's links
+      for a preview player while the gaze rests on it, and clicking it opens the same video;
     * otherwise None: the element is gone (the ad's Skip button).
     """
     cx, cy = target.click_point
@@ -220,7 +222,8 @@ def relocate(target: Target, now: list[Target]) -> Target | None:
         return min(same, key=lambda t: abs(t.cx - target.cx) + abs(t.cy - target.cy))
     area = max(target.area, 1)
     for t in now:
-        if t.kind == target.kind and t.contains(cx, cy) and 0.5 <= t.area / area <= 2:
+        ratio = t.area / area
+        if t.kind == target.kind and t.contains(cx, cy) and ratio >= 0.5 and (ratio <= 2 or t.kind == "link"):
             return t
     return None
 

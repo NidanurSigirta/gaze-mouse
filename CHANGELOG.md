@@ -23,6 +23,7 @@ with the eyes, installed with a double click.
 - File Explorer: files and folders open with a double click; file name fields no longer open
   the keyboard; folders on the left are offered next to big "Recommended" file cards (gaze
   outside the cards' area magnifies instead).
+- Screen recordings (OBS and others) keep the talk board's phrases and the help alarm.
 - Phrases on the talk board are spoken more slowly, so they are easy to understand.
 - Chats in WhatsApp (and other list rows holding a small button) can be selected.
 - A link that moved a little while the menu was open is clicked where it is now, instead of
