@@ -61,6 +61,17 @@ def current_word(text: str) -> str:
     return text.rsplit(" ", 1)[-1]
 
 
+def next_letters(text: str, lang: str) -> frozenset[str]:
+    """Letters that continue the word being typed into a known word (empty: no opinion - no
+    word started, or the word is not in the list, for example a name)."""
+    prefix = current_word(text)
+    if not prefix:
+        return frozenset()
+    n = len(prefix)
+    words = WORDS.get(lang, WORDS["en"])
+    return frozenset(w[n] for w in words if len(w) > n and w.startswith(prefix))
+
+
 def suggest(text: str, lang: str, n: int = 3) -> list[str]:
     """Up to ``n`` words that start with the word being typed (most common first).
 

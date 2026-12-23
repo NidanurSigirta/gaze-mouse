@@ -30,3 +30,4 @@ study*.json
 
 # participants' results (sent to the study lead, never committed)
 gaze-mouse-sonuclar-*.zip
+gaze-mouse-log.txt

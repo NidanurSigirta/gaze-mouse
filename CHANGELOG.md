@@ -15,9 +15,21 @@ with the eyes, installed with a double click.
   paused, every other program muted and the volume at 100 % until *Stop* is selected (then all
   is put back); it never times out. While the talk board is open the background stays paused
   and muted too, and phrases are spoken at 100 %.
+- Camera choice: the camera that gives a picture is found (all cameras, 1280x720 then
+  640x480, both Windows camera interfaces), remembered, and can be switched with `C` on the
+  calibration start screen (automatically after 4 s without a face).
+- First-use setup shows "1/2", "2/2 (last round)"; cancelling the second round keeps the first.
+- `GazeMouse.exe` writes its messages and any error to `gaze-mouse-log.txt` next to it.
 - File Explorer: files and folders open with a double click; file name fields no longer open
   the keyboard; folders on the left are offered next to big "Recommended" file cards (gaze
   outside the cards' area magnifies instead).
+- Buttons on top of a card (a Short's like / comment / share, the X of Google's image viewer)
+  can be selected when looked at.
+- The cursor reacts equally fast with a slow camera (the filter counted frames; at 16 fps it took
+  twice as long), and the 9-dot correction magnifies the gaze noise less.
+- Word-aware keys: near the edge of a key, the neighbouring letter that continues a known word
+  is typed (18 % of letters had been deleted right after typing). Letters now also feed the
+  self-correcting calibration; a letter deleted at once takes back what it taught.
 - Word suggestions on the eye keyboard: while a word is typed, the number row shows up to three
   completions from a built-in Turkish / English list.
 - `gaze-mouse setup`: first use in one command (two calibrations, then training); `run` without a

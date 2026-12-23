@@ -10,7 +10,8 @@ stays open.
 * while a word is being typed, the number row shows up to 3 **word suggestions** instead
   (selecting one types the rest of the word and a space). The keyboard always has the same
   items in the same order - hidden ones are moved off the screen - so the dwell logic, which
-  works with item indices, is not disturbed when the row changes.
+  works with item indices, is not disturbed when the row changes;
+* near the edge of a key, the neighbour that continues a known word wins (:meth:`word_aware`).
 
 It has the same interface as :class:`~gaze_mouse.ui.menu.BlockMenu`
 (``items``, ``hit``, ``render``), so the dwell logic is shared.
@@ -33,6 +34,7 @@ LAYOUTS = {
 BOTTOM_ROW = (("backspace", 2), ("space", 5), ("enter", 2), ("close", 2))  # (kind, width units)
 TYPING_KINDS = frozenset({"char", "space", "backspace", "word"})
 N_SUGGESTIONS = 3
+SNAP_FRAC = 0.3  # word-aware key choice reaches this fraction of a key into its neighbours
 HIDDEN = (-10000, -10000, -9999, -9999)  # a hidden item: never under the gaze
 
 
@@ -142,7 +144,33 @@ class GazeKeyboard:
         self.base = cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
 
     def hit(self, x: float, y: float) -> int | None:
-        return hit_test(self.items, x, y, self.hit_tolerance)
+        return self.word_aware(hit_test(self.items, x, y, self.hit_tolerance), x, y)
+
+    def word_aware(self, idx: int | None, x: float, y: float) -> int | None:
+        """Near the edge of a key, prefer the neighbour that continues a known word.
+
+        Live test 34: "it types the wrong key, it slides to the one next to it" - 18 % of the
+        letters in the first user's sessions were deleted right after typing. When the gaze is
+        on a letter that cannot continue the word but within ``SNAP_FRAC`` of a key's size
+        from a letter that can, that letter is taken (like phone keyboards). Looking at the
+        middle of a key always types that key, and for words not in the list (names) nothing
+        changes."""
+        if idx is None or self.items[idx].kind != "char":
+            return idx
+        likely = words.next_letters(self.text, self.lang)
+        if not likely or self.items[idx].label in likely:
+            return idx
+        best, best_d = idx, float("inf")
+        for i, it in enumerate(self.items):
+            if it.kind != "char" or it.label not in likely:
+                continue
+            x0, y0, x1, y1 = it.rect
+            pad = SNAP_FRAC * min(x1 - x0, y1 - y0)
+            if x0 - pad <= x <= x1 + pad and y0 - pad <= y <= y1 + pad:
+                d = (x - (x0 + x1) / 2) ** 2 + (y - (y0 + y1) / 2) ** 2
+                if d < best_d:
+                    best, best_d = i, d
+        return best
 
     def render(self, highlight: int | None = None, progress: float = 0.0) -> np.ndarray:
         img = self.base.copy()

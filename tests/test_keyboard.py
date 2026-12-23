@@ -77,6 +77,32 @@ def test_hit_finds_the_key_under_the_gaze(kb):
     assert kb.hit(5, 5) is None  # the preview bar is not a key
 
 
+def key(kb, ch):
+    return next(i for i, it in enumerate(kb.items) if it.label == ch and it.rect != HIDDEN)
+
+
+def test_near_a_key_edge_the_letter_of_a_known_word_wins():
+    """Live test 34: 18 % of letters were deleted right after typing (the neighbour key)."""
+    kb = GazeKeyboard(1920, 1080, text="mer")  # "merhaba": h comes next
+    h, g, j = key(kb, "h"), key(kb, "g"), key(kb, "j")
+    x0, y0, x1, y1 = kb.items[g].rect
+    cy = (y0 + y1) / 2
+    assert kb.hit(x1 - 0.2 * (x1 - x0), cy) == h  # on the edge of "g", next to "h"
+    assert kb.hit((x0 + x1) / 2, cy) == g  # the middle of a key always types that key
+    jx0, _, jx1, _ = kb.items[j].rect
+    assert kb.hit(jx0 + 0.1 * (jx1 - jx0), cy) == h  # on the other side, too
+
+
+def test_word_aware_keys_leave_unknown_words_and_new_words_alone():
+    for text in ("", "google ", "qzx"):  # no word started / not a known word
+        kb = GazeKeyboard(1920, 1080, text=text)
+        g = key(kb, "g")
+        x0, y0, x1, y1 = kb.items[g].rect
+        assert kb.hit(x1 - 0.1 * (x1 - x0), (y0 + y1) / 2) == g
+    assert words.next_letters("mer", "tr") >= {"h"}
+    assert words.next_letters("qzx", "tr") == frozenset()
+
+
 def test_turkish_capital_i(kb):
     assert key_label("i", "tr") == "İ"
     assert key_label("ı", "tr") == "I"

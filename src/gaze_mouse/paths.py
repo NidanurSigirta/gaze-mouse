@@ -60,6 +60,11 @@ def session_files(profile: str = DEFAULT_PROFILE) -> list[Path]:
     return sorted(profile_dir(profile).glob("session_*.npz"))
 
 
+def camera_file() -> Path:
+    """The camera chosen on this computer (shared by all profiles)."""
+    return data_root() / "camera.txt"
+
+
 def is_frozen() -> bool:
     return bool(getattr(sys, "frozen", False))
 

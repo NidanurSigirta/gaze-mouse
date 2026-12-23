@@ -296,10 +296,15 @@ class BlockMenu:
             fill = {"close": theme.ACTION_CLOSE, RECALIBRATE: theme.ACCENT}.get(it.kind, theme.ACTION)
             d.rounded_rectangle(it.rect, radius=18, fill=theme.rgb(fill))
             x0, _, x1, y1 = it.rect
+            font = f_act
+            if d.textlength(it.label, font=font) > (x1 - x0) - 16:  # a long label fits in smaller
+                font = theme.font(
+                    int(self.sh * 0.03 * ((x1 - x0) - 16) / d.textlength(it.label, font=font)), True
+                )
             d.text(
                 ((x0 + x1) / 2, y1 - int(self.sh * 0.05)),
                 it.label,
-                font=f_act,
+                font=font,
                 fill=theme.rgb(theme.TEXT),
                 anchor="mm",
             )

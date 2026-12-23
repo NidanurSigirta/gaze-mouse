@@ -23,6 +23,24 @@ def test_looking_at_a_video_card_shows_the_whole_screen(screen):
     assert plan.blocks == cards  # small buttons are not blocks in the full view
 
 
+def test_buttons_on_a_short_and_an_image_viewer_x_stay_selectable(screen):
+    """Live test 37: the comment button of a Short and the X closing Google's image viewer
+    were never offered - they lie on (or just above) big cards."""
+    short = Target(130, 130, 840, 890, CARD, "short")
+    side = [
+        Target(760, 340 + 117 * i, 830, 410 + 117 * i, "button", n)
+        for i, n in enumerate(["like", "comment", "save"])
+    ]
+    nxt = card(1000, 300)
+    plan = layout.plan_page([short, nxt], side, 790, 500, screen, ASPECT, CFG)
+    assert plan.zoom is None and short in plan.blocks and all(b in plan.blocks for b in side)
+    viewer = [card(150, 235, 150, 115), card(310, 235, 150, 115), Target(500, 235, 1260, 810, CARD, "image")]
+    close = Target(1225, 150, 1275, 190, "button", "Close")  # below the browser's own bar
+    far = Target(20, 950, 60, 990, "button", "far away")
+    plan = layout.plan_page(viewer, [close, far], 1240, 175, screen, ASPECT, CFG)
+    assert close in plan.blocks and far not in plan.blocks
+
+
 def test_small_link_next_to_a_video_does_not_magnify(screen):
     """Live test 19: the gaze landed on a channel link under a video; magnifying hid the video."""
     video = card(120, 160)

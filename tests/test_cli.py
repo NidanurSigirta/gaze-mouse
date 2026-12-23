@@ -32,7 +32,8 @@ def test_train_and_list_profiles(data_dir, rng, capsys):
 def test_setup_records_twice_then_trains(data_dir, rng, monkeypatch):
     calls = []
 
-    def fake_record(profile, lang):  # stands in for the camera
+    def fake_record(profile, lang, round_):  # stands in for the camera
+        assert round_ == (len(calls) + 1, 2)
         folder = paths.profile_dir(profile, create=True)
         calibration_recording(folder / f"calib_20270101_10000{len(calls)}.npz", rng)
         calls.append(profile)
@@ -45,9 +46,42 @@ def test_setup_records_twice_then_trains(data_dir, rng, monkeypatch):
 
 
 def test_setup_stops_when_a_calibration_is_cancelled(data_dir, monkeypatch):
-    monkeypatch.setattr("gaze_mouse.collect.record", lambda profile, lang: False)
+    monkeypatch.setattr("gaze_mouse.collect.record", lambda profile, lang, round_: False)
     assert cli.main(["setup", "--profile", "p02"]) == 1
     assert not paths.model_path("p02").exists()
+
+
+def test_cancelled_second_round_keeps_the_first(data_dir, rng, monkeypatch, capsys):
+    """Live test 33: the second round was cancelled and the first recording was thrown away."""
+
+    def first_only(profile, lang, round_):
+        if round_[0] > 1:
+            return False
+        calibration_recording(paths.profile_dir(profile, create=True) / "calib_20270101_100000.npz", rng)
+        return True
+
+    monkeypatch.setattr("gaze_mouse.collect.record", first_only)
+    assert cli.main(["setup", "--profile", "p03"]) == 0
+    assert paths.model_path("p03").exists()
+    assert "atlandi" in capsys.readouterr().out
+
+
+def test_exe_messages_and_errors_go_to_a_log_file(data_dir, monkeypatch, tmp_path, capsys):
+    """Live test 33: a friend's program failed and nothing told us why."""
+    log = tmp_path / cli.LOG_NAME
+    assert cli.run_logged(["profiles"], log) == 0
+
+    def broken(_args):
+        raise RuntimeError("camera exploded")
+
+    monkeypatch.setattr(cli, "_cmd_profiles", broken)
+    assert cli.run_logged(["profiles"], log) == 1
+    text = log.read_text(encoding="utf-8")
+    assert text.count("=== Gaze Mouse") == 2
+    assert "RuntimeError: camera exploded" in text and "gonderin" in text
+    monkeypatch.setattr(cli, "_cmd_profiles", lambda _a: (_ for _ in ()).throw(SystemExit("Kamera yok")))
+    assert cli.run_logged(["profiles"], log) == 1
+    assert "Kamera yok" in log.read_text(encoding="utf-8")
 
 
 def test_run_without_a_model_points_to_setup(data_dir, capsys):
@@ -85,7 +119,7 @@ def test_export_without_sessions(data_dir, tmp_path):
 def test_start_sets_up_runs_and_exports(data_dir, rng, monkeypatch, tmp_path):
     steps = []
 
-    def fake_record(profile, lang):
+    def fake_record(profile, lang, round_):
         calibration_recording(paths.profile_dir(profile, create=True) / f"calib_2027010{len(steps)}.npz", rng)
         steps.append("calibrate")
         return True

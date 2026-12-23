@@ -66,7 +66,18 @@ class FixationStabilizer:
 
     Defaults were picked on recorded data in experiment 04 (jitter 3x lower,
     accuracy 1.53 -> 1.05 cm).
+
+    All settings are given in frames of a 30 fps camera but applied as *time*. Webcams drop to
+    ~16 fps in some sessions; when frames were counted, the cursor then reacted half as fast
+    (live test 36: "the mouse did not move nicely at all").
+
+    ``time_based=False`` keeps counting frames, as before: in the menu and on the keyboard a
+    steady point matters more than a fast one, and with a slow camera the median then simply
+    covers a longer time (live test 39: typing got worse with the time-based median).
     """
+
+    FPS = 30.0  # the frame rate the settings were tuned at
+    MAX_DT = 0.1  # a longer pause (closed eyes, an open menu) counts as this much time
 
     def __init__(
         self,
@@ -75,27 +86,36 @@ class FixationStabilizer:
         break_frames: int = 3,
         drift: float = 0.01,
         glide: float = 0.0,
+        time_based: bool = True,
     ):
         self.radius, self.window, self.break_frames, self.drift = radius, window, break_frames, drift
-        self.glide = glide
-        self.buf: list[tuple[float, float]] = []
-        self.anchor: list[float] | None = None
-        self.out: list[float] | None = None
-        self.outside = 0
+        self.glide, self.time_based = glide, time_based
+        self.reset()
 
     def __call__(self, x: float, y: float, t: float | None = None) -> tuple[float, float]:
-        a = self._update_anchor(x, y)
+        """``t``: time of the frame in seconds (``None``: exactly one 30 fps frame later)."""
+        if t is None or not self.time_based:
+            t = 0.0 if self.t is None else self.t + 1 / self.FPS
+        dt = 1 / self.FPS if self.t is None else min(max(t - self.t, 1e-3), self.MAX_DT)
+        self.t = t
+        a = self._update_anchor(x, y, t, dt)
         if not self.glide or self.out is None:
             self.out = list(a)
         else:
-            self.out[0] += self.glide * (a[0] - self.out[0])
-            self.out[1] += self.glide * (a[1] - self.out[1])
+            g = self._per_frame(self.glide, dt)
+            self.out[0] += g * (a[0] - self.out[0])
+            self.out[1] += g * (a[1] - self.out[1])
         return self.out[0], self.out[1]
 
-    def _update_anchor(self, x: float, y: float) -> tuple[float, float]:
-        self.buf.append((x, y))
-        if len(self.buf) > self.window:
-            self.buf.pop(0)
+    def _per_frame(self, fraction: float, dt: float) -> float:
+        """The same speed per second as moving by ``fraction`` in each 30 fps frame."""
+        return 1 - (1 - fraction) ** (dt * self.FPS)
+
+    def _update_anchor(self, x: float, y: float, t: float, dt: float) -> tuple[float, float]:
+        self.buf.append((x, y, t))
+        # Half a frame of slack, so a camera at 29-31 fps gives exactly ``window`` frames
+        oldest = t - (self.window - 0.5) / self.FPS
+        self.buf = [p for p in self.buf if p[2] >= oldest]
         xs = sorted(p[0] for p in self.buf)
         ys = sorted(p[1] for p in self.buf)
         mx, my = xs[len(xs) // 2], ys[len(ys) // 2]
@@ -103,19 +123,25 @@ class FixationStabilizer:
             self.anchor = [mx, my]
             return mx, my
         if math.hypot(mx - self.anchor[0], my - self.anchor[1]) <= self.radius:
-            self.outside = 0
-            self.anchor[0] += self.drift * (mx - self.anchor[0])
-            self.anchor[1] += self.drift * (my - self.anchor[1])
+            self.outside, self.outside_s = 0, 0.0
+            d = self._per_frame(self.drift, dt)
+            self.anchor[0] += d * (mx - self.anchor[0])
+            self.anchor[1] += d * (my - self.anchor[1])
         else:
+            self.outside_s += dt if self.outside else 0.0
             self.outside += 1
-            if self.outside >= self.break_frames:
-                recent = self.buf[-self.break_frames :]
+            if self.outside_s >= (self.break_frames - 1.5) / self.FPS:
+                recent = self.buf[-self.outside :]
                 self.anchor = [
                     sum(p[0] for p in recent) / len(recent),
                     sum(p[1] for p in recent) / len(recent),
                 ]
-                self.outside = 0
+                self.outside, self.outside_s = 0, 0.0
         return self.anchor[0], self.anchor[1]
 
     def reset(self) -> None:
-        self.buf, self.anchor, self.out, self.outside = [], None, None, 0
+        self.buf: list[tuple[float, float, float]] = []
+        self.anchor: list[float] | None = None
+        self.out: list[float] | None = None
+        self.t: float | None = None
+        self.outside, self.outside_s = 0, 0.0
