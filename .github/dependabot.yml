@@ -9,3 +9,12 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    ignore:
+      # Pinned on purpose: the camera code uses mp.solutions.face_mesh, which
+      # later mediapipe releases removed.
+      - dependency-name: mediapipe
+      # mediapipe 0.10.21 needs numpy 1.x; OpenCV 5 is untested with it.
+      - dependency-name: numpy
+        update-types: ["version-update:semver-major"]
+      - dependency-name: opencv-contrib-python
+        update-types: ["version-update:semver-major"]
