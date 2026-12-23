@@ -145,6 +145,29 @@ def test_gaze_drifting_into_the_next_key_keeps_the_letter(screen):
     assert desk.typed == "k"
 
 
+def test_a_deleted_letter_takes_back_what_was_learned_from_it(screen):
+    """Live test 34: a wrong key also taught the calibration the wrong way."""
+    ctl, desk, _, user = setup(screen)
+    user.close_eyes(950, 270)
+    user.look_at_item(kind="target")
+    user.look(960, 540, 1.2)
+    k = next(it for it in ctl.menu.items if it.label == "k")
+    x0, y0, x1, y1 = k.rect
+    before = ctl.learned.copy()
+    user.look(x0 + 0.15 * (x1 - x0), (y0 + y1) / 2, 2.0)  # typed while looking at its edge
+    assert desk.typed == "k" and ctl.last_key_step is not None
+    assert not np.allclose(ctl.learned, before)
+    user._typed_changed(ctl.menu)  # the helper only notices text typed through look_at_item
+    user.look(960, 540, 0.6)
+    user.look_at_item(kind="backspace")
+    assert desk.typed == ""
+    # Only what the backspace selection itself taught is left
+    bs = next(e for e in reversed(ctl.events) if e.get("kind") == "backspace")["offset_step_cm"]
+    bs = np.zeros(2) if bs is None else np.array(bs) * screen.px_per_cm / [screen.width, screen.height]
+    assert np.allclose(ctl.learned, before + bs, atol=1e-3)
+    assert ctl.last_key_step is None
+
+
 def test_word_suggestion_completes_the_word(screen):
     """Typing "me" and choosing the suggestion "merhaba" types the rest and a space."""
     ctl, desk, _, user = setup(screen)

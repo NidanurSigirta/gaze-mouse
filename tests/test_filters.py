@@ -55,3 +55,31 @@ def test_one_euro_reduces_noise(rng):
     raw = 500 + rng.normal(0, 30, 300)
     out = np.array([f(x, 0, i / 30)[0] for i, x in enumerate(raw)])
     assert out[50:].std() < raw[50:].std() / 2
+
+
+def _reaction_time(fps: float) -> float:
+    """Seconds until the cursor has covered 90 % of a 1000 px gaze jump."""
+    f = FixationStabilizer(radius=100, window=8, break_frames=8, glide=0.12)
+    t = 0.0
+    while t < 1:
+        f(0, 0, t)
+        t += 1 / fps
+    start = t
+    while f(1000, 0, t)[0] < 900:
+        t += 1 / fps
+    return t - start
+
+
+def test_the_cursor_is_as_fast_with_a_slow_camera():
+    """Live test 36: at 16 fps the cursor took twice as long, because frames were counted."""
+    normal, slow = _reaction_time(31), _reaction_time(16)
+    assert 0.8 < normal < 1.1
+    assert abs(slow - normal) < 0.15
+
+
+def test_menu_stabiliser_counts_frames():
+    """In the menu a slow camera means a longer median, not a noisier one (live test 39)."""
+    f = FixationStabilizer(radius=70, window=6, break_frames=3, time_based=False)
+    for i in range(6):
+        f(500 + (40 if i % 2 else -40), 500, i / 16)  # 16 fps: the timestamps are ignored
+    assert len(f.buf) == 6

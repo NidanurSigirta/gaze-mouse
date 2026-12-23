@@ -27,7 +27,7 @@ import cv2
 import numpy as np
 
 from . import i18n, paths, win32
-from .tracking.camera import FaceTracker
+from .tracking.camera import FaceTracker, save_camera
 from .ui.screens import centered_text, draw_dot
 
 POINT_S, SETTLE_S = 1.6, 0.6
@@ -64,12 +64,32 @@ def pursuit_position(t: float) -> tuple[float, float]:
     return x, y
 
 
-def _wait_for_start(tracker: FaceTracker, sw: int, sh: int, lang: str) -> bool:
+NO_FACE_SWITCH_S = 4.0  # no face this long on the start screen: try the next camera
+
+
+def title_text(lang: str, round_: tuple[int, int] | None) -> str:
+    """ "CALIBRATION 2/2 (last)": live test 33, the second round looked like the first one
+    starting again, so it was cancelled."""
+    title = i18n.text("collect_title", lang)
+    if round_ is None or round_[1] < 2:
+        return title
+    i, n = round_
+    last = " " + i18n.text("collect_last", lang) if i == n else ""
+    return f"{title}  -  {i}/{n}{last}"
+
+
+def _wait_for_start(tracker: FaceTracker, sw: int, sh: int, lang: str, round_=None) -> bool:
     t = lambda k: i18n.text(k, lang)  # noqa: E731
+    no_face_since = time.time()
     while True:
         face = tracker.landmarks() is not None
+        now = time.time()
+        if face:
+            no_face_since = now
         img = np.zeros((sh, sw, 3), np.uint8)
-        centered_text(img, t("collect_title"), sh // 2 - 120, 1.4, (0, 200, 255))
+        centered_text(img, title_text(lang, round_), sh // 2 - 160, 1.4, (0, 200, 255))
+        if round_ is not None and round_[0] > 1:
+            centered_text(img, t("collect_again"), sh // 2 - 100, 0.9, (0, 255, 255))
         centered_text(img, t("collect_sit"), sh // 2 - 50)
         centered_text(img, t("collect_dots"), sh // 2)
         centered_text(img, t("collect_blink"), sh // 2 + 50)
@@ -77,26 +97,34 @@ def _wait_for_start(tracker: FaceTracker, sw: int, sh: int, lang: str) -> bool:
         centered_text(
             img,
             t("collect_face_yes" if face else "collect_face_no"),
-            sh - 40,
+            sh - 80,
             0.8,
             (0, 255, 0) if face else (0, 0, 255),
         )
+        cam = i18n.text("collect_camera", lang).format(tracker.camera.index + 1)
+        centered_text(img, cam, sh - 35, 0.6, (150, 150, 150))
         cv2.imshow(WINDOW, img)
         key = cv2.waitKey(1) & 0xFF
         if key == 27:
             return False
         if key == 32:
+            save_camera(tracker.camera.index)
             return True
+        if key in (ord("c"), ord("C")) or now - no_face_since > NO_FACE_SWITCH_S:
+            tracker.next_camera()
+            no_face_since = time.time()
 
 
-def record(profile: str = paths.DEFAULT_PROFILE, lang: str = "tr") -> Path | None:
+def record(
+    profile: str = paths.DEFAULT_PROFILE, lang: str = "tr", round_: tuple[int, int] | None = None
+) -> Path | None:
     sw, sh = win32.screen_size_px()
     out = paths.profile_dir(profile, create=True) / time.strftime("calib_%Y%m%d_%H%M%S.npz")
     tracker = FaceTracker()
     cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
     cv2.setWindowProperty(WINDOW, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
     try:
-        if not _wait_for_start(tracker, sw, sh, lang):
+        if not _wait_for_start(tracker, sw, sh, lang, round_):
             print("Cancelled")
             return None
         rec: dict[str, list] = {k: [] for k in ("lm", "t", "phase", "tx", "ty", "settled", "point_id")}

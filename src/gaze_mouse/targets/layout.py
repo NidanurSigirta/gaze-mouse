@@ -171,7 +171,13 @@ def plan_page(
     if card_page and (big_near or in_grid or target_big):
         # Big target (video card, playing preview): whole screen, every big thing is a block.
         # Text fields stay selectable: live test 20 could not reach the search box any more.
-        blocks = tiles + [t for t in leaves if t.kind in TEXT_INPUT_KINDS]
+        # Live test 37: buttons near the gaze stay selectable too (a Short's like / comment /
+        # share column, the X that closes Google's image viewer); where one lies on a card,
+        # the smaller block wins (``hit_test``), so the rest of the card still opens the video.
+        near_buttons = [
+            t for t in leaves if t.kind == "button" and not is_big(t) and t.distance(x, y) <= reach
+        ]
+        blocks = tiles + [t for t in leaves if t.kind in TEXT_INPUT_KINDS] + near_buttons
         return MenuPlan(blocks, None, len(cards), len(elements), False)
     # Small targets: magnify around the gaze; every element in that area is a block
     zoom = zoom_region(screen, x, y, view_aspect, cfg, screen.work_bottom)

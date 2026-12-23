@@ -80,6 +80,7 @@ class Controller:
         self.offer_recalibration = False
         self.recalibration_requested = False
         self.learned = np.zeros(2)  # offset learned from selections since the calibration
+        self.last_key_step: np.ndarray | None = None  # learned from the last typed letter
         self.menu_on_taskbar = False
         self.phrases = list(i18n.PHRASES.get(config.language, i18n.PHRASES["en"]))
         self.speak_mode = False  # the keyboard's text is spoken, not typed into a page
@@ -107,6 +108,7 @@ class Controller:
         self.recalibration_requested = False
         self.offer_recalibration = False
         self.learned = np.zeros(2)
+        self.last_key_step = None
         self._log(now, "recalibration", error_cm=round(float(error_cm), 2))
 
     @property
@@ -188,6 +190,7 @@ class Controller:
         """``speak``: the text is said out loud with the Enter key ("Speak") instead of being
         typed into the page."""
         self.typed = ""
+        self.last_key_step = None
         self.menu_on_taskbar = False
         self.speak_mode = speak
         lang = self.cfg.language
@@ -224,7 +227,9 @@ class Controller:
         self.menu_opened = self.last_frame = now
         self.highlight = None
         self.selector.reset(now, grace, blocked)
-        self.menu_cursor = FixationStabilizer(d.menu_radius_px, d.menu_window, d.menu_break_frames)
+        self.menu_cursor = FixationStabilizer(
+            d.menu_radius_px, d.menu_window, d.menu_break_frames, time_based=False
+        )
         self.display.show_menu(menu.render())
 
     def _sticky_hit(self, x: float, y: float) -> int | None:
@@ -299,8 +304,12 @@ class Controller:
         if len(self.selector.samples) < lc.min_samples or self.menu_on_taskbar:
             return None  # taskbar: the eyes are at the screen edge, where the gaze is least reliable
         x0, y0, x1, y1 = item.rect
-        if max(x1 - x0, y1 - y0) > lc.max_block_cm * s.px_per_cm:
-            return None  # on a big block (video card) the eye looks at the picture, not the centre
+        # On a big block (video card) the eye looks at the picture, not the centre. A letter key
+        # (3.1 cm tall) is looked at in the middle, where the letter is; keys were never learned
+        # from before live test 34 only because they were 1 mm over the limit.
+        is_letter = isinstance(self.menu, GazeKeyboard) and item.kind == "char"
+        if max(x1 - x0, y1 - y0) > lc.max_block_cm * s.px_per_cm and not is_letter:
+            return None
         size = np.array([s.width, s.height])
         center = np.array(item.center) / size
         err = center - np.median(np.array(self.selector.samples), axis=0)
@@ -416,7 +425,14 @@ class Controller:
             self._speak_key(idx, now, how)
             return
         item = self.menu.items[idx]
+        if item.kind == "backspace" and self.last_key_step is not None:
+            # The letter just typed was the wrong one: what was learned from it pointed the
+            # wrong way, so it is taken back (live test 34)
+            self.learned = self.learned - self.last_key_step
+            self.corr.nudge(-self.last_key_step)
+        before = self.learned
         learned = self._learn_offset(item) if how == "dwell" else None
+        self.last_key_step = (self.learned - before) if learned is not None and item.kind == "char" else None
         self._log(
             now,
             "key",

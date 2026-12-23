@@ -158,6 +158,11 @@ def test_build_units_names_cards_and_removes_their_parts(rng):
     assert len(cards) == 1
     assert cards[0].name == "A video title"
     assert rest == [button]
+    # A button drawn on the picture (a Short's comment button) stays an element of its own
+    on_card = Target(x + w - 60, y + 40, x + w - 10, y + 90, "button", "comments")
+    shot[y + 40 : y + 90, x + w - 60 : x + w - 10] = 230
+    _, rest = vision.build_units([title, on_card], shot, max_y=1020)
+    assert rest == [on_card]
 
 
 @pytest.mark.parametrize("thr", [vision.CONTENT_THR, vision.HARD_THR])

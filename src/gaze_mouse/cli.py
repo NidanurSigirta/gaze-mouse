@@ -17,9 +17,11 @@ Commands, in the order a new user runs them::
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 import time
+import traceback
 import zipfile
 from dataclasses import replace
 from pathlib import Path
@@ -64,13 +66,22 @@ def _cmd_setup(args) -> int:
     """First use in one go: a few calibration recordings, then training."""
     from .collect import record
 
+    tr = args.lang == "tr"
     for i in range(args.rounds):
-        print(f"Calibration {i + 1}/{args.rounds}", flush=True)
-        if i > 0:
-            print("  Tip: stand up and sit down again first, so the model learns different sittings.")
-        if not record(args.profile, args.lang):
-            print("Calibration was cancelled.")
+        print(f"{'Kalibrasyon' if tr else 'Calibration'} {i + 1}/{args.rounds}", flush=True)
+        if record(args.profile, args.lang, (i + 1, args.rounds)):
+            continue
+        # Live test 33: the second round was cancelled and the first one was thrown away with it
+        if not paths.calibration_files(args.profile):
+            print("Kalibrasyon iptal edildi." if tr else "Calibration was cancelled.")
             return 1
+        print(
+            "Bu tur atlandi; mevcut kayitla devam ediliyor."
+            if tr
+            else "Round skipped; going on with the recording(s) made.",
+            flush=True,
+        )
+        break
     return _cmd_train(args)
 
 
@@ -289,11 +300,60 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+LOG_NAME = "gaze-mouse-log.txt"
+
+
+class _Tee:
+    """Writes to the console and to the log file."""
+
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, s):
+        for st in self.streams:
+            with contextlib.suppress(Exception):
+                st.write(s)
+                st.flush()
+        return len(s)
+
+    def flush(self):
+        for st in self.streams:
+            with contextlib.suppress(Exception):
+                st.flush()
+
+
+def run_logged(argv: list[str], log_file: Path) -> int:
+    """Run with every message - and the error, if the program fails - also written to
+    ``log_file``, so a participant can send it. The log has the program's messages only: no
+    images, no typed or spoken text, no names of what was clicked."""
+    out, err = sys.stdout, sys.stderr
+    with contextlib.suppress(OSError):
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+    with open(log_file, "a", encoding="utf-8") as log:
+        log.write(f"\n=== Gaze Mouse {__version__}  {time.strftime('%Y-%m-%d %H:%M:%S')} ===\n")
+        sys.stdout, sys.stderr = _Tee(out, log), _Tee(err, log)
+        try:
+            return main(argv)
+        except SystemExit as e:
+            if e.code not in (None, 0):
+                print(e.code)
+            return 1 if e.code not in (None, 0) else 0
+        except BaseException:
+            traceback.print_exc()
+            print(
+                f"\nProgram bir hatayla durdu. Lutfen {log_file.name} dosyasini gonderin.\n"
+                f"The program stopped with an error. Please send {log_file.name}."
+            )
+            return 1
+        finally:
+            sys.stdout, sys.stderr = out, err
+
+
 def main(argv: list[str] | None = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
     if not argv and paths.is_frozen():  # GazeMouse.exe double-clicked
-        code = main(["start"])
+        code = run_logged(["start"], paths.data_root().parent / LOG_NAME)
         input("\nEnter: kapat / close")
         return code
     args = build_parser().parse_args(argv)

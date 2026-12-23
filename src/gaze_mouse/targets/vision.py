@@ -318,6 +318,9 @@ def page_elements(
     return out
 
 
+CARD_CONTROLS = frozenset({"button"})
+
+
 def build_units(
     uia_targets: list[Target], shot: np.ndarray, max_y: int | None = None
 ) -> tuple[list[Target], list[Target]]:
@@ -336,7 +339,12 @@ def build_units(
         ]
         if names:
             c.name = max(names, key=len)
+    # Buttons drawn over a card stay elements of their own: live test 37 could not reach the
+    # comment button of a Short, nor the X of Google's image viewer, which lie on the picture.
     rest = [
-        t for t in uia_targets if visible(t, mask) and not any(c.contains(t.cx, t.cy, pad=4) for c in cards)
+        t
+        for t in uia_targets
+        if visible(t, mask)
+        and (t.kind in CARD_CONTROLS or not any(c.contains(t.cx, t.cy, pad=4) for c in cards))
     ]
     return cards, rest

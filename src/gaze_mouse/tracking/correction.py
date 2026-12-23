@@ -15,11 +15,16 @@ from __future__ import annotations
 
 import numpy as np
 
+# Pull towards the identity. 0.02 let the scale grow to 1.5x, which also magnified the gaze
+# noise. On 33 recorded calibrations 0.3 had a lower leave-one-out error in 24 (mean 2.39 ->
+# 2.23 cm) and a smaller largest gain (mean 1.22 -> 1.13).
+LAMBDA = 0.3
+
 
 class SessionCorrection:
     """Maps a base prediction ``p`` (normalised x, y) to ``A @ p + b``."""
 
-    def __init__(self, lam: float = 0.02):
+    def __init__(self, lam: float = LAMBDA):
         self.lam = lam
         self.A = np.eye(2)
         self.b = np.zeros(2)
@@ -42,7 +47,7 @@ class SessionCorrection:
         self.b = self.b + step
 
     @staticmethod
-    def loo_errors(P: np.ndarray, T: np.ndarray, lam: float = 0.02) -> np.ndarray:
+    def loo_errors(P: np.ndarray, T: np.ndarray, lam: float = LAMBDA) -> np.ndarray:
         """Error at each dot when the correction is fitted without that dot (normalised)."""
         errs = []
         for i in range(len(P)):
@@ -55,7 +60,7 @@ class SessionCorrection:
     def robust_keep(
         P: np.ndarray,
         T: np.ndarray,
-        lam: float = 0.02,
+        lam: float = LAMBDA,
         ratio: float = 2.5,
         min_err: float = 0.06,
         max_drop: int = 2,

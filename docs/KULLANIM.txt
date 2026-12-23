@@ -12,7 +12,10 @@ Gerekenler: Windows 10/11, bir web kamerasi, hoparlor. Kurulum ve internet gerek
 2) ILK KULLANIM: KALIBRASYON (~5 dakika, sadece bir kez)
    - Ekrana normal mesafede, rahat oturun; yuzunuz iyi aydinlatilmis olsun.
    - Turuncu noktanin ortasindaki siyah benege bakin, nokta hareket ederse takip edin.
-   - Bu iki kez yapilir; arada kalkip yeniden oturun.
+   - Bu iki kez yapilir (ekranda "1/2", "2/2 (son tur)" yazar); arada kalkip yeniden oturun.
+   - Baslangic ekraninin altinda "yuz: YOK" yaziyorsa: yuzunuzu aydinlatin. Birden fazla
+     kameraniz varsa (ornegin USB kamera) program birkac saniyede digerini dener; C tusu ile
+     kendiniz de degistirebilirsiniz. "yuz: VAR" olunca SPACE.
 
 3) KULLANIM
    - Her acilista once 15 sn noktalara bakarsiniz.
@@ -39,6 +42,8 @@ Gerekenler: Windows 10/11, bir web kamerasi, hoparlor. Kurulum ve internet gerek
      Kamera goruntusu, ekran goruntusu, yazdiginiz metin, sitelerin adlari YOKTUR.
      Kamera goruntusu hicbir zaman kaydedilmez ve hicbir yere gonderilmez.
    - Lutfen kisa bir yorum da yazin: Ne kolaydi? Ne zordu? Nerede takildiniz?
+   - Bir sorun olursa GazeMouse klasorundeki gaze-mouse-log.txt dosyasini da gonderin.
+     Icinde sadece programin mesajlari vardir (goruntu veya yazdiklariniz yok).
 
 Bu bir arastirma prototipidir, tibbi bir cihaz degildir. Yardim alarmi kimseyi aramaz.
 Kaynak kodu: https://github.com/NidanurSigirta/gaze-mouse
