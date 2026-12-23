@@ -212,7 +212,13 @@ def relocate(target: Target, now: list[Target]) -> Target | None:
     * an element of the same kind covering the old click point, about as large (text changed);
       for a link any larger link there too - demo recording: YouTube swaps a video's links
       for a preview player while the gaze rests on it, and clicking it opens the same video;
-    * otherwise None: the element is gone (the ad's Skip button).
+    * a link with nothing clickable at its click point now: the target itself. The sibling's
+      first test (p02): 5 of 5 YouTube videos were "gone". The video's thumbnail is a link only
+      while its hover preview plays; the gaze cursor resting on it starts the preview, the
+      menu covering the page stops it, and the link leaves the tree. Clicking the thumbnail
+      still opens the video;
+    * otherwise None: the element is gone (the ad's Skip button, a button with the video
+      under it).
     """
     cx, cy = target.click_point
     same = [
@@ -225,6 +231,8 @@ def relocate(target: Target, now: list[Target]) -> Target | None:
         ratio = t.area / area
         if t.kind == target.kind and t.contains(cx, cy) and ratio >= 0.5 and (ratio <= 2 or t.kind == "link"):
             return t
+    if target.kind == "link" and not any(t.contains(cx, cy) for t in now):
+        return target
     return None
 
 
