@@ -46,7 +46,7 @@ jobs:
           $v = python -c "import gaze_mouse; print(gaze_mouse.__version__)"
           Copy-Item docs/KULLANIM.txt dist/GazeMouse/OKU-BENI.txt
           Compress-Archive -Path dist/GazeMouse -DestinationPath "GazeMouse-$v-windows.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: GazeMouse-windows
           path: GazeMouse-*-windows.zip
