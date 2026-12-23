@@ -368,6 +368,18 @@ def test_vanished_button_is_not_clicked(screen):
     assert ctl.events[-1]["gone"] is True
 
 
+def test_a_link_that_moved_is_clicked_where_it_is_now(screen):
+    """Live test 41: 5 of 9 links were refused as "gone" - the page had only shifted."""
+    link = Target(930, 250, 1010, 290, "link", "news")
+    ctl, desk, _, user = setup(screen, targets=(link,))
+    user.close_eyes(970, 270)
+    desk.moved[id(link)] = Target(930, 310, 1010, 350, "link", "news")
+    item = next(it for it in ctl.menu.items if it.kind == "target")
+    user.look(*item.center, 4)
+    assert [a[1:3] for a in desk.actions("click")] == [(970, 330)]
+    assert ctl.events[-1]["moved"] is True and "gone" not in ctl.events[-1]
+
+
 @pytest.mark.parametrize("explorer", [True, False])
 def test_files_in_file_explorer_open_with_a_double_click(screen, explorer):
     """Live test 28: "the CV did not open" - a click only selects a file in File Explorer."""

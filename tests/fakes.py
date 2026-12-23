@@ -19,6 +19,7 @@ class FakeDesktop:
     typed: str = ""
     captures: list[tuple] = field(default_factory=list)
     gone: list[Target] = field(default_factory=list)  # elements that vanished after the capture
+    moved: dict[int, Target] = field(default_factory=dict)  # id(element) -> where it is now
     file_explorer: bool = False  # the captured window is File Explorer
 
     def move(self, x, y):
@@ -57,8 +58,8 @@ class FakeDesktop:
         self.captures.append((round(x), round(y), taskbar))
         return Capture(self.screenshot, list(self.targets), self.focus_window)
 
-    def still_there(self, target):
-        return not any(target is g for g in self.gone)
+    def find_again(self, target):
+        return None if any(target is g for g in self.gone) else self.moved.get(id(target), target)
 
     def speak(self, text):
         self.log.append(("speak", text))
