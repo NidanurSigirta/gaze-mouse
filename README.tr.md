@@ -9,7 +9,9 @@ Ek donanım ve internet gerekmez, kamera görüntüsü hiçbir zaman kaydedilmez
 
 🇬🇧 [English README](README.md) (ayrıntılı sonuçlar, mimari ve geliştirme bilgisi)
 
-<!-- DEMO VİDEOSU: github.com'da bu dosyayı düzenleyip videoyu buraya sürükleyin ya da YouTube linkini yapıştırın. -->
+**Demo (3:42):** gözle gezinme, YouTube, göz klavyesi ve konuşma panosu.
+
+https://github.com/user-attachments/assets/6e534b5c-4075-4b24-a665-92f69eadba36
 
 | Blok menüsü | Göz klavyesi | Görev çubuğu |
 |---|---|---|

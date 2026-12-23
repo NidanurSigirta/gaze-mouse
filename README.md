@@ -14,7 +14,9 @@ hardware, no internet connection, no camera images stored.
 
 🇹🇷 [Türkçe README](README.tr.md)
 
-<!-- DEMO VIDEO: on github.com, edit this file and drag the demo video here, or paste a YouTube link. -->
+**Demo (3:42):** eye-gaze browsing, YouTube, the eye keyboard and the talk board, used by the author.
+
+https://github.com/user-attachments/assets/6e534b5c-4075-4b24-a665-92f69eadba36
 
 | Block menu: the page itself, every clickable thing framed | Eye keyboard with word suggestions |
 |---|---|
